@@ -63,3 +63,11 @@
   - Built mobile-first `Layout` with sticky header, desktop nav, 5-tab mobile bottom nav, `LanguageSwitcher` (`EN` / `తెలుగు` / `हिन्दी`), notification & cart badges, and footer links.
   - Built `ProtectedRoute` with role checks (`BUYER`, `SELLER`, `ADMIN`), reusable `LoadingState`/`EmptyState`/`ErrorState`, `LoginPage`, `RegisterPage`, and `NotificationsPage`.
   - Verified `npm run build` and `npm run lint` pass with 0 warnings and 0 errors.
+
+## Frontend Stage 3 — Ranked Scroll Feed & Festival Banner (Done)
+- **Done:**
+  - Built `ProductCard` with lazy-loaded Cloudinary-optimized photos, title, price in ₹, heart like toggle, seller name + verified badge, new arrival pill, and quick Add to Cart.
+  - Built `FeedSkeleton` loaders and `FeedPage` using `useInfiniteQuery` cursor pagination (`/api/feed`) with `IntersectionObserver` infinite scroll + fallback button, empty/error states, and active festival collection banner (`/api/collections/active`).
+  - Verified `npm run build` and `npm run lint` pass with 0 warnings and 0 errors.
+- **Next:**
+  - Frontend Stage 4: Discovery (search bar, category chips, product detail page with gallery, Maker Story link, return rule box, reviews, report modal, wishlist page).

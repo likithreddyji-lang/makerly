@@ -7,6 +7,7 @@ import { ProtectedRoute } from './components/ProtectedRoute';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { NotificationsPage } from './pages/NotificationsPage';
+import { FeedPage } from './pages/FeedPage';
 import { EmptyState } from './components/StateViews';
 
 const queryClient = new QueryClient({
@@ -29,7 +30,7 @@ export default function App() {
         <BrowserRouter>
           <Routes>
             <Route element={<Layout />}>
-              <Route path="/" element={<ComingSoon title="Feed" />} />
+              <Route path="/" element={<FeedPage />} />
               <Route path="/explore" element={<ComingSoon title="Explore" />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
