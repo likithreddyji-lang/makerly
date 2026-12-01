@@ -25,13 +25,16 @@
 - **Done:** Implemented verified-buyer reviews, user reports & admin moderation queue, seller dashboard stats, and active festival collections.
 
 ## Stage 8 — Notifications (Done)
+- **Done:** Implemented `Notification`, `NotificationSender` (`InAppNotificationSender`, `EmailNotificationSender`, and disabled `WhatsAppNotificationSender` stub) reacting to seller & order status events.
+
+## Stage 9 — AI Chatbot & Policy RAG (Done)
 - **Done:**
-  - Implemented `Notification`, `NotificationChannel` (`IN_APP`, `EMAIL`, `WHATSAPP`), `NotificationStatus`, and `NotificationSender` channel interface.
-  - Implemented `InAppNotificationSender`, `EmailNotificationSender` (via `JavaMailSender` with graceful fallback logging), and `WhatsAppNotificationSender` stub (disabled behind the same interface).
-  - Implemented `NotificationService` listening to `SellerStatusChangedEvent` and `OrderStatusChangedEvent` (order placed, shipped, delivered).
-  - Added `/api/notifications`, `/api/notifications/{id}/read`, and `/api/notifications/read-all`.
-  - Verified with `NotificationIntegrationTest` (10/10 tests passing).
+  - Created 5 DRAFT policy markdown files in `docs/policies/` (`01-shipping-policy.md` through `05-support-and-grievance.md`).
+  - Implemented `ChatLog`, `ChatIntent`, `ChatLogRepository`, `MakerlyChatTools` (`listCategories`, `getTopProducts`, `getProductReturnRule` live from MySQL), `QdrantPolicyVectorGateway` (zero PII in Qdrant), `SpringAiChatbotLlmGateway` (Gemini via Spring AI `ChatClient`), and `ChatbotService`.
+  - Enforced strict guardrails: prompt-injection & off-topic refusal (`"I can only help with questions about Makerly."`), similarity threshold fallback showing support contact, 10 messages/min rate limit, and `chat_logs` persistence.
+  - Added `POST /api/chat`, `POST /api/admin/chatbot/ingest`, and `GET /api/admin/chatbot/logs`.
+  - Verified with `ChatbotIntegrationTest` and `PolicyIngestionUnitTest` (12/12 tests passing).
 - **Next:**
-  - Stage 9: AI chatbot (policy RAG from Qdrant, tools for categories, top products and per-product return rules from MySQL, strict guardrails, refusal of off-topic, rate limit, chat logs, 5 DRAFT policy files in `docs/policies`, admin ingestion endpoint).
+  - Stage 10: Final verification tests, production `Dockerfile` reading `PORT`, and `backend/README.md`, plus live startup verification against MySQL 8 and Qdrant with Swagger UI listing all endpoints.
 - **Decisions:**
-  - Email delivery failures are caught and logged into `notifications` with `status = FAILED` so transient SMTP issues never roll back order checkout or seller approval transactions.
+  - Isolated Qdrant and Gemini behind `PolicyVectorGateway` and `ChatbotLlmGateway` so missing API keys throw explicit `ConfigurationException` messages in runtime while test suites run deterministically with mocks.

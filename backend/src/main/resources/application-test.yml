@@ -37,3 +37,5 @@ makerly:
     webhook-secret: rzp_webhook_secret123
   ai:
     gemini-api-key: test-gemini-key
+  policies:
+    dir: ../docs/policies

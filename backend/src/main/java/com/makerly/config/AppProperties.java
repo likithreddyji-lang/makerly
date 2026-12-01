@@ -17,6 +17,7 @@ public record AppProperties(
         Mail mail,
         Support support,
         Ai ai,
+        Policies policies,
         AdminSeed adminSeed
 ) {
     public record Jwt(String secret, long accessExpirationMs, long refreshExpirationMs) {}
@@ -34,6 +35,8 @@ public record AppProperties(
     public record Support(String email, String phone) {}
 
     public record Ai(String geminiApiKey, double similarityThreshold) {}
+
+    public record Policies(String dir) {}
 
     public record AdminSeed(String email, String password) {}
 }

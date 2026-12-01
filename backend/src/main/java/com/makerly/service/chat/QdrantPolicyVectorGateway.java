@@ -1,0 +1,138 @@
+package com.makerly.service.chat;
+
+import com.makerly.config.AppProperties;
+import com.makerly.dto.chat.PolicyIngestResponse;
+import com.makerly.exception.BadRequestException;
+import com.makerly.exception.ConfigurationException;
+import org.springframework.ai.document.Document;
+import org.springframework.ai.vectorstore.SearchRequest;
+import org.springframework.ai.vectorstore.VectorStore;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.*;
+import java.util.stream.Stream;
+
+/**
+ * Qdrant-backed policy RAG storage and retrieval. Only ingests static Makerly policy files (zero PII).
+ */
+@Service
+public class QdrantPolicyVectorGateway implements PolicyVectorGateway {
+
+    private final VectorStore vectorStore;
+    private final AppProperties properties;
+
+    public QdrantPolicyVectorGateway(@Autowired(required = false) VectorStore vectorStore,
+                                     AppProperties properties) {
+        this.vectorStore = vectorStore;
+        this.properties = properties;
+    }
+
+    @Override
+    public List<String> searchPolicyChunks(String query, double similarityThreshold, int topK) {
+        ensureConfigured();
+        SearchRequest req = SearchRequest.builder()
+                .query(query)
+                .topK(topK)
+                .similarityThreshold(similarityThreshold)
+                .build();
+        List<Document> docs = vectorStore.similaritySearch(req);
+        if (docs == null || docs.isEmpty()) {
+            return List.of();
+        }
+        return docs.stream()
+                .map(Document::getText)
+                .filter(t -> t != null && !t.isBlank())
+                .toList();
+    }
+
+    @Override
+    public PolicyIngestResponse ingestPolicies() {
+        ensureConfigured();
+        String dirStr = properties.policies() != null && properties.policies().dir() != null
+                ? properties.policies().dir() : "../docs/policies";
+        Path policyDir = Path.of(dirStr).toAbsolutePath().normalize();
+        if (!Files.isDirectory(policyDir)) {
+            throw new BadRequestException("Policies directory not found: " + policyDir);
+        }
+
+        List<Path> files;
+        try (Stream<Path> stream = Files.list(policyDir)) {
+            files = stream
+                    .filter(Files::isRegularFile)
+                    .filter(p -> p.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".md"))
+                    .sorted()
+                    .toList();
+        } catch (IOException e) {
+            throw new BadRequestException("Failed to read policies directory.");
+        }
+
+        if (files.isEmpty()) {
+            throw new BadRequestException("No policy markdown files found in " + policyDir);
+        }
+
+        List<Document> documents = new ArrayList<>();
+        List<String> fileNames = new ArrayList<>();
+
+        for (Path file : files) {
+            String filename = file.getFileName().toString();
+            fileNames.add(filename);
+            try {
+                String content = Files.readString(file, StandardCharsets.UTF_8);
+                List<String> chunks = chunkMarkdown(content);
+                for (int i = 0; i < chunks.size(); i++) {
+                    String deterministicId = UUID.nameUUIDFromBytes((filename + "#" + i).getBytes(StandardCharsets.UTF_8)).toString();
+                    Map<String, Object> metadata = Map.of(
+                            "source", filename,
+                            "chunkIndex", i,
+                            "draft", true
+                    );
+                    documents.add(new Document(deterministicId, chunks.get(i), metadata));
+                }
+            } catch (IOException e) {
+                throw new BadRequestException("Failed to read policy file: " + filename);
+            }
+        }
+
+        vectorStore.add(documents);
+        return new PolicyIngestResponse(fileNames.size(), documents.size(), fileNames);
+    }
+
+    private void ensureConfigured() {
+        String key = properties.ai() != null ? properties.ai().geminiApiKey() : null;
+        if (key == null || key.isBlank() || "not-configured".equals(key)) {
+            throw new ConfigurationException("Gemini API key is missing. Set GEMINI_API_KEY in environment.");
+        }
+        if (vectorStore == null) {
+            throw new ConfigurationException("Qdrant VectorStore is not configured. Check QDRANT_HOST and QDRANT_PORT.");
+        }
+    }
+
+    private static List<String> chunkMarkdown(String content) {
+        String[] sections = content.split("(?m)^(?=## )");
+        List<String> result = new ArrayList<>();
+        StringBuilder current = new StringBuilder();
+        for (String section : sections) {
+            String trimmed = section.trim();
+            if (trimmed.isEmpty()) {
+                continue;
+            }
+            if (current.length() + trimmed.length() > 900 && !current.isEmpty()) {
+                result.add(current.toString().trim());
+                current.setLength(0);
+            }
+            if (!current.isEmpty()) {
+                current.append("\n\n");
+            }
+            current.append(trimmed);
+        }
+        if (!current.isEmpty()) {
+            result.add(current.toString().trim());
+        }
+        return result;
+    }
+}

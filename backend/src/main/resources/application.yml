@@ -96,6 +96,8 @@ makerly:
   ai:
     gemini-api-key: ${GEMINI_API_KEY:}
     similarity-threshold: 0.65
+  policies:
+    dir: ${POLICIES_DIR:../docs/policies}
   admin-seed:
     email: ${ADMIN_SEED_EMAIL:}
     password: ${ADMIN_SEED_PASSWORD:}
