@@ -10,12 +10,17 @@
 - **Done:** Implemented `User`, `RefreshToken`, `AuditLog`, BCrypt, JWT access tokens, `httpOnly` refresh cookie rotation, CORS allowlist, login rate limiting, safe `GlobalExceptionHandler`, and `/api/auth/*`.
 
 ## Stage 3 — Sellers, Approval Flow, Verified Badge & Maker Stories (Done)
+- **Done:** Implemented `SellerProfile`, `MakerStory`, `/api/sellers/*`, `/api/admin/sellers/*`, verified badge, and `SellerStatusChangedEvent`.
+
+## Stage 4 — Categories, Return Policy Defaults, Products, Media & Cloudinary Signing (Done)
 - **Done:**
-  - Implemented `SellerProfile`, `SellerStatus` (`PENDING`, `APPROVED`, `REJECTED`), `MakerStory`, repositories, DTOs, and `SellerStatusChangedEvent`.
-  - Implemented `/api/sellers/apply` (requiring `declarationAccepted == true`), `/api/sellers/me`, `/api/sellers/me/story`, public `/api/sellers/{id}` and `/api/sellers/{id}/story`.
-  - Implemented `/api/admin/sellers` (list, approve -> sets `verified = true` + upgrades role to `SELLER` + audit log, reject with reason + audit log).
-  - Verified end-to-end with `SellerApprovalIntegrationTest` (5/5 tests passing).
+  - Implemented `Category`, `ReturnPolicyDefault`, `Product`, `ProductMedia` (`IMAGE`/`VIDEO` enum ready for future reels, V1 enforces `IMAGE` only and max 5 images).
+  - Implemented `/api/categories` (public), `/api/admin/categories` & `/api/admin/categories/{id}/return-defaults` (admin).
+  - Implemented `/api/seller/products` (create, update own product, list own products) with strict return rule validation against category defaults/max days (food categories non-returnable).
+  - Implemented `/api/admin/products` (list, approve to `LIVE`, remove to `REMOVED` with audit log) and public `/api/products/{id}` (only `LIVE` visible publicly).
+  - Implemented `/api/uploads/sign` generating Cloudinary SHA-1 upload signatures with `jpg,jpeg,png,webp` and 5 MB limits and clear config errors if keys are missing.
+  - Verified with `ProductCatalogIntegrationTest` (6/6 tests passing).
 - **Next:**
-  - Stage 4: Categories, return policy defaults, products, product media, Cloudinary signed uploads with limits, admin product approval, return rule validation.
+  - Stage 5: Feed with cursor pagination and the ranking formula (including the 30 percent new-products rule), search, likes, wishlist, views.
 - **Decisions:**
-  - Published `SellerStatusChangedEvent` via Spring `ApplicationEventPublisher` on approval/rejection so Stage 8 notifications decouple cleanly from `SellerService`.
+  - Stored product prices as `long pricePaise` across entities and DTOs so no floating-point currency rounding occurs.

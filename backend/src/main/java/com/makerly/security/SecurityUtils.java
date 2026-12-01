@@ -23,4 +23,10 @@ public final class SecurityUtils {
         }
         return null;
     }
+
+    public static boolean isAdmin() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        return auth != null && auth.getPrincipal() instanceof UserPrincipal principal
+                && principal.getRole() == com.makerly.entity.Role.ADMIN;
+    }
 }
