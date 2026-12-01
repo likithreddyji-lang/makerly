@@ -19,13 +19,17 @@
 - **Done:** Implemented ranked cursor feed (`0.40*sales + 0.25*rating + 0.15*likes + 0.20*freshness`), 30% new-products rule, search, likes, wishlist, and views.
 
 ## Stage 6 — Cart, Orders, Gift Mode & Razorpay Payments (Done)
+- **Done:** Implemented cart, checkout in paise, gift mode packing slip, Razorpay order creation, payment & webhook HMAC-SHA256 verification.
+
+## Stage 7 — Reviews, Reports, Seller Dashboard & Festival Collections (Done)
 - **Done:**
-  - Implemented `CartItem`, `Order`, `OrderItem`, `Payment`, `OrderStatus`, `PaymentStatus`, and `OrderStatusChangedEvent`.
-  - Implemented `/api/cart/*`, `/api/orders/checkout` (server-side integer paise totals, return-rule snapshots, gift mode flag/message), `/api/orders/{id}/packing-slip` (omits prices when `isGift=true`), `/api/seller/orders/{id}/status`.
-  - Implemented `RazorpayGateway` (`HttpRazorpayGateway`), `RazorpaySignatureVerifier` (constant-time HMAC-SHA256 for payment and webhook signatures), `/api/payments/verify` (persists `PAYMENT_FAILED` via `noRollbackFor` on invalid signature and never creates a paid order), and `/api/payments/webhook`.
-  - Enriched `ProductSignalProvider` with real paid sales counts.
-  - Verified with `OrderAndPaymentIntegrationTest` (8/8 tests passing).
+  - Implemented `Review` and `/api/products/{id}/reviews` (enforcing `DELIVERED` order prerequisite and one review per buyer per product).
+  - Enriched `ProductSignalProvider` with real average ratings from `reviews`.
+  - Implemented `Report` (`OPEN`, `REVIEWED`, `RESOLVED`, `DISMISSED`), `/api/products/{id}/report`, `/api/admin/reports`, and `/api/admin/reports/{id}/resolve` (with optional product removal + audit log).
+  - Implemented `/api/seller/dashboard` returning total and per-product views, likes, orders, units sold, revenue in paise, and average rating.
+  - Implemented `FestivalCollection`, `CollectionProduct`, `/api/collections/active`, `/api/collections/{slug}`, and `/api/admin/collections`.
+  - Verified with `Stage7IntegrationTest` (9/9 tests passing).
 - **Next:**
-  - Stage 7: Reviews, reports with admin queue, seller dashboard stats, festival collections.
+  - Stage 8: Notifications (in-app and email; WhatsApp only as a stub behind a channel interface).
 - **Decisions:**
-  - Used `@Transactional(noRollbackFor = BadRequestException.class)` on `OrderService.verifyPayment` so invalid-signature attempts persist `PAYMENT_FAILED` while returning HTTP 400.
+  - Used `OrderItemRepository` + `ProductSignalProvider` consistently so feed ranking and seller dashboard share the same sales, rating, likes, and views calculations.
