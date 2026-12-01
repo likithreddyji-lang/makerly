@@ -70,4 +70,11 @@
   - Built `FeedSkeleton` loaders and `FeedPage` using `useInfiniteQuery` cursor pagination (`/api/feed`) with `IntersectionObserver` infinite scroll + fallback button, empty/error states, and active festival collection banner (`/api/collections/active`).
   - Verified `npm run build` and `npm run lint` pass with 0 warnings and 0 errors.
 - **Next:**
-  - Frontend Stage 4: Discovery (search bar, category chips, product detail page with gallery, Maker Story link, return rule box, reviews, report modal, wishlist page).
+  - Frontend Stage 5: Cart, checkout with gift mode, Razorpay test checkout (friendly missing-key fallback), order success, my orders, and packing slip.
+
+## Frontend Stage 4 — Discovery, Product Detail, Reviews, Report & Wishlist (Done)
+- **Done:**
+  - Built `ExplorePage` with URL-synced search bar, scrollable category chips (`/api/categories`), cursor-paginated `/api/products/search`, skeletons, empty/error states.
+  - Built `ProductDetailPage` with photo gallery, view recording, Maker Story link, Return Rule box (`returnable`, `returnWindowDays`, `returnConditions`), wishlist toggle, buyer reviews form/list, and listing report form.
+  - Built `WishlistPage` and `CollectionDetailPage`.
+  - Verified `npm run build` and `npm run lint` pass with 0 warnings and 0 errors.

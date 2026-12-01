@@ -8,6 +8,10 @@ import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { NotificationsPage } from './pages/NotificationsPage';
 import { FeedPage } from './pages/FeedPage';
+import { ExplorePage } from './pages/ExplorePage';
+import { ProductDetailPage } from './pages/ProductDetailPage';
+import { WishlistPage } from './pages/WishlistPage';
+import { CollectionDetailPage } from './pages/CollectionDetailPage';
 import { EmptyState } from './components/StateViews';
 
 const queryClient = new QueryClient({
@@ -31,7 +35,10 @@ export default function App() {
           <Routes>
             <Route element={<Layout />}>
               <Route path="/" element={<FeedPage />} />
-              <Route path="/explore" element={<ComingSoon title="Explore" />} />
+              <Route path="/explore" element={<ExplorePage />} />
+              <Route path="/products/:id" element={<ProductDetailPage />} />
+              <Route path="/collections/:slug" element={<CollectionDetailPage />} />
+              <Route path="/sellers/:sellerId/story" element={<ComingSoon title="Maker Story" />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
               <Route
@@ -46,7 +53,7 @@ export default function App() {
                 path="/wishlist"
                 element={
                   <ProtectedRoute>
-                    <ComingSoon title="Wishlist" />
+                    <WishlistPage />
                   </ProtectedRoute>
                 }
               />
