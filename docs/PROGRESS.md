@@ -22,14 +22,16 @@
 - **Done:** Implemented cart, checkout in paise, gift mode packing slip, Razorpay order creation, payment & webhook HMAC-SHA256 verification.
 
 ## Stage 7 — Reviews, Reports, Seller Dashboard & Festival Collections (Done)
+- **Done:** Implemented verified-buyer reviews, user reports & admin moderation queue, seller dashboard stats, and active festival collections.
+
+## Stage 8 — Notifications (Done)
 - **Done:**
-  - Implemented `Review` and `/api/products/{id}/reviews` (enforcing `DELIVERED` order prerequisite and one review per buyer per product).
-  - Enriched `ProductSignalProvider` with real average ratings from `reviews`.
-  - Implemented `Report` (`OPEN`, `REVIEWED`, `RESOLVED`, `DISMISSED`), `/api/products/{id}/report`, `/api/admin/reports`, and `/api/admin/reports/{id}/resolve` (with optional product removal + audit log).
-  - Implemented `/api/seller/dashboard` returning total and per-product views, likes, orders, units sold, revenue in paise, and average rating.
-  - Implemented `FestivalCollection`, `CollectionProduct`, `/api/collections/active`, `/api/collections/{slug}`, and `/api/admin/collections`.
-  - Verified with `Stage7IntegrationTest` (9/9 tests passing).
+  - Implemented `Notification`, `NotificationChannel` (`IN_APP`, `EMAIL`, `WHATSAPP`), `NotificationStatus`, and `NotificationSender` channel interface.
+  - Implemented `InAppNotificationSender`, `EmailNotificationSender` (via `JavaMailSender` with graceful fallback logging), and `WhatsAppNotificationSender` stub (disabled behind the same interface).
+  - Implemented `NotificationService` listening to `SellerStatusChangedEvent` and `OrderStatusChangedEvent` (order placed, shipped, delivered).
+  - Added `/api/notifications`, `/api/notifications/{id}/read`, and `/api/notifications/read-all`.
+  - Verified with `NotificationIntegrationTest` (10/10 tests passing).
 - **Next:**
-  - Stage 8: Notifications (in-app and email; WhatsApp only as a stub behind a channel interface).
+  - Stage 9: AI chatbot (policy RAG from Qdrant, tools for categories, top products and per-product return rules from MySQL, strict guardrails, refusal of off-topic, rate limit, chat logs, 5 DRAFT policy files in `docs/policies`, admin ingestion endpoint).
 - **Decisions:**
-  - Used `OrderItemRepository` + `ProductSignalProvider` consistently so feed ranking and seller dashboard share the same sales, rating, likes, and views calculations.
+  - Email delivery failures are caught and logged into `notifications` with `status = FAILED` so transient SMTP issues never roll back order checkout or seller approval transactions.
