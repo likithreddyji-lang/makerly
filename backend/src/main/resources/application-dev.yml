@@ -1,0 +1,8 @@
+spring:
+  jpa:
+    show-sql: false
+
+logging:
+  level:
+    com.makerly: DEBUG
+    org.flywaydb: INFO

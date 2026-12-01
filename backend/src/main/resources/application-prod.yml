@@ -1,0 +1,19 @@
+spring:
+  jpa:
+    show-sql: false
+  mail:
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+
+makerly:
+  cookie:
+    secure: ${COOKIE_SECURE:true}
+
+logging:
+  level:
+    com.makerly: INFO
+    org.springframework.security: WARN
