@@ -8,6 +8,8 @@ import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
@@ -56,50 +58,67 @@ public class QdrantPolicyVectorGateway implements PolicyVectorGateway {
         String dirStr = properties.policies() != null && properties.policies().dir() != null
                 ? properties.policies().dir() : "../docs/policies";
         Path policyDir = Path.of(dirStr).toAbsolutePath().normalize();
-        if (!Files.isDirectory(policyDir)) {
-            throw new BadRequestException("Policies directory not found: " + policyDir);
-        }
-
-        List<Path> files;
-        try (Stream<Path> stream = Files.list(policyDir)) {
-            files = stream
-                    .filter(Files::isRegularFile)
-                    .filter(p -> p.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".md"))
-                    .sorted()
-                    .toList();
-        } catch (IOException e) {
-            throw new BadRequestException("Failed to read policies directory.");
-        }
-
-        if (files.isEmpty()) {
-            throw new BadRequestException("No policy markdown files found in " + policyDir);
-        }
 
         List<Document> documents = new ArrayList<>();
         List<String> fileNames = new ArrayList<>();
 
-        for (Path file : files) {
-            String filename = file.getFileName().toString();
-            fileNames.add(filename);
+        if (Files.isDirectory(policyDir)) {
+            List<Path> files;
+            try (Stream<Path> stream = Files.list(policyDir)) {
+                files = stream
+                        .filter(Files::isRegularFile)
+                        .filter(p -> p.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".md"))
+                        .sorted()
+                        .toList();
+            } catch (IOException e) {
+                throw new BadRequestException("Failed to read policies directory.");
+            }
+            for (Path file : files) {
+                String filename = file.getFileName().toString();
+                try {
+                    addPolicyFileChunks(filename, Files.readString(file, StandardCharsets.UTF_8), documents, fileNames);
+                } catch (IOException e) {
+                    throw new BadRequestException("Failed to read policy file: " + filename);
+                }
+            }
+        } else {
             try {
-                String content = Files.readString(file, StandardCharsets.UTF_8);
-                List<String> chunks = chunkMarkdown(content);
-                for (int i = 0; i < chunks.size(); i++) {
-                    String deterministicId = UUID.nameUUIDFromBytes((filename + "#" + i).getBytes(StandardCharsets.UTF_8)).toString();
-                    Map<String, Object> metadata = Map.of(
-                            "source", filename,
-                            "chunkIndex", i,
-                            "draft", true
-                    );
-                    documents.add(new Document(deterministicId, chunks.get(i), metadata));
+                Resource[] resources = new PathMatchingResourcePatternResolver()
+                        .getResources("classpath:policies/*.md");
+                Arrays.sort(resources, Comparator.comparing(r -> Objects.toString(r.getFilename(), "")));
+                for (Resource res : resources) {
+                    String filename = res.getFilename() != null ? res.getFilename() : "policy.md";
+                    String content = new String(res.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+                    addPolicyFileChunks(filename, content, documents, fileNames);
                 }
             } catch (IOException e) {
-                throw new BadRequestException("Failed to read policy file: " + filename);
+                throw new BadRequestException("Policies directory not found and classpath policies failed to load.");
             }
+        }
+
+        if (fileNames.isEmpty()) {
+            throw new BadRequestException("No policy markdown files found in " + policyDir);
         }
 
         vectorStore.add(documents);
         return new PolicyIngestResponse(fileNames.size(), documents.size(), fileNames);
+    }
+
+    private static void addPolicyFileChunks(String filename,
+                                            String content,
+                                            List<Document> documents,
+                                            List<String> fileNames) {
+        fileNames.add(filename);
+        List<String> chunks = chunkMarkdown(content);
+        for (int i = 0; i < chunks.size(); i++) {
+            String deterministicId = UUID.nameUUIDFromBytes((filename + "#" + i).getBytes(StandardCharsets.UTF_8)).toString();
+            Map<String, Object> metadata = Map.of(
+                    "source", filename,
+                    "chunkIndex", i,
+                    "draft", true
+            );
+            documents.add(new Document(deterministicId, chunks.get(i), metadata));
+        }
     }
 
     private void ensureConfigured() {

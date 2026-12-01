@@ -1,10 +1,10 @@
 # Makerly Backend Build Progress
 
 ## Stage 0 — Project Files & Local Databases (Done)
-- **Done:** Created `docker-compose.yml`, `.gitignore`, `.env.example`, and root `README.md`. Started and verified MySQL 8 and Qdrant containers.
+- **Done:** Created `docker-compose.yml` (MySQL 8 & Qdrant), `.gitignore`, `.env.example`, and root `README.md`. Started and verified both containers.
 
 ## Stage 1 — Spring Boot Setup & Flyway Migrations (Done)
-- **Done:** Initialized `/backend` (Java 21, Maven wrapper, Spring Boot 3.5.15 + Spring AI 1.1.8, Flyway `V1__init_schema.sql` and `V2__seed_categories.sql`, `dev`/`prod`/`test` profiles, `/api/health`, Swagger UI).
+- **Done:** Initialized `/backend` (Java 21, Maven wrapper, Spring Boot 3.5.15 + Spring AI 1.1.8, Flyway `V1__init_schema.sql` & `V2__seed_categories.sql`, `dev`/`prod`/`test` profiles, `/api/health`, Swagger UI).
 
 ## Stage 2 — Auth & Security (Done)
 - **Done:** Implemented `User`, `RefreshToken`, `AuditLog`, BCrypt, JWT access tokens, `httpOnly` refresh cookie rotation, CORS allowlist, login rate limiting, safe `GlobalExceptionHandler`, and `/api/auth/*`.
@@ -28,13 +28,17 @@
 - **Done:** Implemented `Notification`, `NotificationSender` (`InAppNotificationSender`, `EmailNotificationSender`, and disabled `WhatsAppNotificationSender` stub) reacting to seller & order status events.
 
 ## Stage 9 — AI Chatbot & Policy RAG (Done)
+- **Done:** Created 5 DRAFT policy files in `docs/policies/`, implemented Qdrant policy RAG, MySQL tools (`listCategories`, `getTopProducts`, `getProductReturnRule`), strict guardrails, off-topic refusal, 10 msg/min rate limit, chat logs, and admin ingestion endpoint.
+
+## Stage 10 — Hardening, Tests, Dockerfile & Backend README (Done)
 - **Done:**
-  - Created 5 DRAFT policy markdown files in `docs/policies/` (`01-shipping-policy.md` through `05-support-and-grievance.md`).
-  - Implemented `ChatLog`, `ChatIntent`, `ChatLogRepository`, `MakerlyChatTools` (`listCategories`, `getTopProducts`, `getProductReturnRule` live from MySQL), `QdrantPolicyVectorGateway` (zero PII in Qdrant), `SpringAiChatbotLlmGateway` (Gemini via Spring AI `ChatClient`), and `ChatbotService`.
-  - Enforced strict guardrails: prompt-injection & off-topic refusal (`"I can only help with questions about Makerly."`), similarity threshold fallback showing support contact, 10 messages/min rate limit, and `chat_logs` persistence.
-  - Added `POST /api/chat`, `POST /api/admin/chatbot/ingest`, and `GET /api/admin/chatbot/logs`.
-  - Verified with `ChatbotIntegrationTest` and `PolicyIngestionUnitTest` (12/12 tests passing).
+  - Added `MissingConfigUnitTest` verifying clear `ConfigurationException` messages when Cloudinary, Razorpay, or Gemini keys are missing.
+  - Added classpath fallback (`classpath:policies/*.md`) in `QdrantPolicyVectorGateway` and bundled policy files so standalone Docker builds work seamlessly while local edits in `docs/policies` take precedence.
+  - Created multi-stage production `backend/Dockerfile` reading the `PORT` environment variable.
+  - Created `backend/README.md` with setup, environment variables, Docker instructions, deploy checklist, and smoke test script.
+  - Verified `./mvnw clean verify` passes all **13 tests** with 0 failures/errors/skipped.
+  - Verified live startup against local Docker MySQL 8 and Qdrant (`dev` profile, Hibernate `ddl-auto: validate` green, `/api/health` UP, Swagger UI HTTP 200 with 56 OpenAPI paths, `/api/categories`, `/api/feed`, `/api/auth/register` + `/api/auth/login`, and `/api/chat` off-topic refusal).
 - **Next:**
-  - Stage 10: Final verification tests, production `Dockerfile` reading `PORT`, and `backend/README.md`, plus live startup verification against MySQL 8 and Qdrant with Swagger UI listing all endpoints.
+  - Backend is complete (Stages 0–10). Ready for Frontend (Stage 11) when requested.
 - **Decisions:**
-  - Isolated Qdrant and Gemini behind `PolicyVectorGateway` and `ChatbotLlmGateway` so missing API keys throw explicit `ConfigurationException` messages in runtime while test suites run deterministically with mocks.
+  - Used multi-stage `eclipse-temurin:21-jdk-jammy` -> `eclipse-temurin:21-jre-jammy` Docker image running as non-root user and honoring `${PORT:-8080}`.
