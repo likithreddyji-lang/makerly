@@ -13,14 +13,15 @@
 - **Done:** Implemented `SellerProfile`, `MakerStory`, `/api/sellers/*`, `/api/admin/sellers/*`, verified badge, and `SellerStatusChangedEvent`.
 
 ## Stage 4 — Categories, Return Policy Defaults, Products, Media & Cloudinary Signing (Done)
+- **Done:** Implemented `Category`, `ReturnPolicyDefault`, `Product`, `ProductMedia`, return rule validation, Cloudinary SHA-1 upload signing with limits, and admin product approval/removal.
+
+## Stage 5 — Feed, Ranking, Search, Likes, Wishlist & Views (Done)
 - **Done:**
-  - Implemented `Category`, `ReturnPolicyDefault`, `Product`, `ProductMedia` (`IMAGE`/`VIDEO` enum ready for future reels, V1 enforces `IMAGE` only and max 5 images).
-  - Implemented `/api/categories` (public), `/api/admin/categories` & `/api/admin/categories/{id}/return-defaults` (admin).
-  - Implemented `/api/seller/products` (create, update own product, list own products) with strict return rule validation against category defaults/max days (food categories non-returnable).
-  - Implemented `/api/admin/products` (list, approve to `LIVE`, remove to `REMOVED` with audit log) and public `/api/products/{id}` (only `LIVE` visible publicly).
-  - Implemented `/api/uploads/sign` generating Cloudinary SHA-1 upload signatures with `jpg,jpeg,png,webp` and 5 MB limits and clear config errors if keys are missing.
-  - Verified with `ProductCatalogIntegrationTest` (6/6 tests passing).
+  - Implemented `ProductLike`, `WishlistItem`, `ProductView`, repositories, and `ProductSignalProvider`.
+  - Implemented `FeedRankingService` with normalized `0.40*sales + 0.25*rating + 0.15*likes + 0.20*freshness` (`exp(-ageDays/10.0)`), cursor-based pagination, and guaranteed >= 30% products younger than 14 days on every feed page.
+  - Implemented `/api/feed`, `/api/products/search`, `/api/public/ranking-info`, `/api/products/{id}/like`, `/api/products/{id}/wishlist`, `/api/wishlist`, and `/api/products/{id}/view`.
+  - Verified with `RankingAndFeedIntegrationTest` (7/7 tests passing).
 - **Next:**
-  - Stage 5: Feed with cursor pagination and the ranking formula (including the 30 percent new-products rule), search, likes, wishlist, views.
+  - Stage 6: Cart, orders, gift mode, Razorpay order creation, payment and webhook signature verification, amounts computed on the server in paise.
 - **Decisions:**
-  - Stored product prices as `long pricePaise` across entities and DTOs so no floating-point currency rounding occurs.
+  - Encoded cursor offsets (`newOffset:oldOffset`) in URL-safe Base64 so the 30% new-products rule holds deterministically across every cursor page size without duplicates.
