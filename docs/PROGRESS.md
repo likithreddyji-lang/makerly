@@ -53,6 +53,13 @@
   - Built Axios client with in-memory JWT storage, `withCredentials: true`, and automatic `/api/auth/refresh` retry interceptor.
   - Verified `npm run build` and `npm run lint` pass with 0 errors.
 - **Next:**
-  - Frontend Stage 2: Layout, mobile bottom nav, language switcher, register/login/logout, role-based route protection (`BUYER`, `SELLER`, `ADMIN`).
+  - Frontend Stage 3: Instagram-style ranked feed with cursor infinite scroll, skeletons, empty/error states, and active festival collection banner.
 - **Decisions:**
   - Used `erasableSyntaxOnly`-compatible TypeScript types matching backend OpenAPI schemas (`/v3/api-docs`).
+
+## Frontend Stage 2 — Layout, Navigation, Language Switcher & Auth (Done)
+- **Done:**
+  - Implemented `AuthProvider` + `useAuth` keeping access JWT strictly in memory and restoring sessions via the `httpOnly` `/api/auth/refresh` cookie.
+  - Built mobile-first `Layout` with sticky header, desktop nav, 5-tab mobile bottom nav, `LanguageSwitcher` (`EN` / `తెలుగు` / `हिन्दी`), notification & cart badges, and footer links.
+  - Built `ProtectedRoute` with role checks (`BUYER`, `SELLER`, `ADMIN`), reusable `LoadingState`/`EmptyState`/`ErrorState`, `LoginPage`, `RegisterPage`, and `NotificationsPage`.
+  - Verified `npm run build` and `npm run lint` pass with 0 warnings and 0 errors.

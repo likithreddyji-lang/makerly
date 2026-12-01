@@ -1,7 +1,13 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
-import { useTranslation } from 'react-i18next';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import './i18n';
+import { AuthProvider } from './context/AuthContext';
+import { Layout } from './components/Layout';
+import { ProtectedRoute } from './components/ProtectedRoute';
+import { LoginPage } from './pages/LoginPage';
+import { RegisterPage } from './pages/RegisterPage';
+import { NotificationsPage } from './pages/NotificationsPage';
+import { EmptyState } from './components/StateViews';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -12,28 +18,79 @@ const queryClient = new QueryClient({
   },
 });
 
-function StageOneHome() {
-  const { t } = useTranslation();
-  return (
-    <main className="min-h-screen flex items-center justify-center p-6">
-      <div className="max-w-md w-full rounded-2xl bg-white p-6 shadow-sm border border-[#E7DDD1] text-center space-y-2">
-        <h1 className="text-3xl font-bold text-[#C2593F]" style={{ fontFamily: 'var(--font-display)' }}>
-          {t('brand')}
-        </h1>
-        <p className="text-sm text-[#6B5E54]">{t('tagline')}</p>
-      </div>
-    </main>
-  );
+function ComingSoon({ title }: { title: string }) {
+  return <EmptyState title={title} description="Loading module in next stage..." />;
 }
 
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <Routes>
-          <Route path="*" element={<StageOneHome />} />
-        </Routes>
-      </BrowserRouter>
+      <AuthProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route element={<Layout />}>
+              <Route path="/" element={<ComingSoon title="Feed" />} />
+              <Route path="/explore" element={<ComingSoon title="Explore" />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/register" element={<RegisterPage />} />
+              <Route
+                path="/notifications"
+                element={
+                  <ProtectedRoute>
+                    <NotificationsPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/wishlist"
+                element={
+                  <ProtectedRoute>
+                    <ComingSoon title="Wishlist" />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/cart"
+                element={
+                  <ProtectedRoute>
+                    <ComingSoon title="Cart" />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/orders"
+                element={
+                  <ProtectedRoute>
+                    <ComingSoon title="My Orders" />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/seller"
+                element={
+                  <ProtectedRoute allowedRoles={['BUYER', 'SELLER', 'ADMIN']}>
+                    <ComingSoon title="Seller Area" />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin"
+                element={
+                  <ProtectedRoute allowedRoles={['ADMIN']}>
+                    <ComingSoon title="Admin Console" />
+                  </ProtectedRoute>
+                }
+              />
+              <Route path="/how-ranking-works" element={<ComingSoon title="How Ranking Works" />} />
+              <Route path="/return-policy" element={<ComingSoon title="Return & Refund Policy" />} />
+              <Route path="/contact" element={<ComingSoon title="Contact & Grievance Officer" />} />
+              <Route path="/terms" element={<ComingSoon title="Terms of Use" />} />
+              <Route path="/privacy" element={<ComingSoon title="Privacy Policy" />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Route>
+          </Routes>
+        </BrowserRouter>
+      </AuthProvider>
     </QueryClientProvider>
   );
 }
