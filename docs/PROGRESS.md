@@ -7,14 +7,15 @@
 - **Done:** Initialized `/backend` (Java 21, Maven wrapper, Spring Boot 3.5.15 + Spring AI 1.1.8, Flyway `V1__init_schema.sql` and `V2__seed_categories.sql`, `dev`/`prod`/`test` profiles, `/api/health`, Swagger UI).
 
 ## Stage 2 — Auth & Security (Done)
+- **Done:** Implemented `User`, `RefreshToken`, `AuditLog`, BCrypt, JWT access tokens, `httpOnly` refresh cookie rotation, CORS allowlist, login rate limiting, safe `GlobalExceptionHandler`, and `/api/auth/*`.
+
+## Stage 3 — Sellers, Approval Flow, Verified Badge & Maker Stories (Done)
 - **Done:**
-  - Implemented `User`, `RefreshToken`, `AuditLog` entities, repositories, and `AuditLogService`.
-  - Implemented BCrypt password hashing, `JwtService` (short-lived HS256 access tokens), opaque refresh token rotation stored as SHA-256 hashes in `refresh_tokens` and delivered via `httpOnly` `SameSite` cookie (`Secure` controlled by `COOKIE_SECURE`).
-  - Configured CORS allowlist (`CORS_ALLOWED_ORIGINS`), role checks (`BUYER`, `SELLER`, `ADMIN`), `SlidingWindowRateLimiter` on `/api/auth/login` (10 attempts/min), `GlobalExceptionHandler` returning safe `ApiError` responses without stack traces, and optional `AdminInitializer` from env vars.
-  - Added `/api/auth/register`, `/api/auth/login`, `/api/auth/refresh`, `/api/auth/logout`, `/api/auth/me`.
-  - Verified with `AuthIntegrationTest` (4/4 tests passing).
+  - Implemented `SellerProfile`, `SellerStatus` (`PENDING`, `APPROVED`, `REJECTED`), `MakerStory`, repositories, DTOs, and `SellerStatusChangedEvent`.
+  - Implemented `/api/sellers/apply` (requiring `declarationAccepted == true`), `/api/sellers/me`, `/api/sellers/me/story`, public `/api/sellers/{id}` and `/api/sellers/{id}/story`.
+  - Implemented `/api/admin/sellers` (list, approve -> sets `verified = true` + upgrades role to `SELLER` + audit log, reject with reason + audit log).
+  - Verified end-to-end with `SellerApprovalIntegrationTest` (5/5 tests passing).
 - **Next:**
-  - Stage 3: Sellers, approval flow, verified badge, maker stories.
+  - Stage 4: Categories, return policy defaults, products, product media, Cloudinary signed uploads with limits, admin product approval, return rule validation.
 - **Decisions:**
-  - Self-registration always assigns `Role.BUYER` so privilege escalation is prevented; seller role is granted upon admin approval of a seller application.
-  - Refresh cookie uses `SameSite=None; Secure=true` when `COOKIE_SECURE=true` (cross-site prod deployment) and `SameSite=Lax` in local dev.
+  - Published `SellerStatusChangedEvent` via Spring `ApplicationEventPublisher` on approval/rejection so Stage 8 notifications decouple cleanly from `SellerService`.
