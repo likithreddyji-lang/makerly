@@ -16,12 +16,16 @@
 - **Done:** Implemented `Category`, `ReturnPolicyDefault`, `Product`, `ProductMedia`, return rule validation, Cloudinary SHA-1 upload signing with limits, and admin product approval/removal.
 
 ## Stage 5 — Feed, Ranking, Search, Likes, Wishlist & Views (Done)
+- **Done:** Implemented ranked cursor feed (`0.40*sales + 0.25*rating + 0.15*likes + 0.20*freshness`), 30% new-products rule, search, likes, wishlist, and views.
+
+## Stage 6 — Cart, Orders, Gift Mode & Razorpay Payments (Done)
 - **Done:**
-  - Implemented `ProductLike`, `WishlistItem`, `ProductView`, repositories, and `ProductSignalProvider`.
-  - Implemented `FeedRankingService` with normalized `0.40*sales + 0.25*rating + 0.15*likes + 0.20*freshness` (`exp(-ageDays/10.0)`), cursor-based pagination, and guaranteed >= 30% products younger than 14 days on every feed page.
-  - Implemented `/api/feed`, `/api/products/search`, `/api/public/ranking-info`, `/api/products/{id}/like`, `/api/products/{id}/wishlist`, `/api/wishlist`, and `/api/products/{id}/view`.
-  - Verified with `RankingAndFeedIntegrationTest` (7/7 tests passing).
+  - Implemented `CartItem`, `Order`, `OrderItem`, `Payment`, `OrderStatus`, `PaymentStatus`, and `OrderStatusChangedEvent`.
+  - Implemented `/api/cart/*`, `/api/orders/checkout` (server-side integer paise totals, return-rule snapshots, gift mode flag/message), `/api/orders/{id}/packing-slip` (omits prices when `isGift=true`), `/api/seller/orders/{id}/status`.
+  - Implemented `RazorpayGateway` (`HttpRazorpayGateway`), `RazorpaySignatureVerifier` (constant-time HMAC-SHA256 for payment and webhook signatures), `/api/payments/verify` (persists `PAYMENT_FAILED` via `noRollbackFor` on invalid signature and never creates a paid order), and `/api/payments/webhook`.
+  - Enriched `ProductSignalProvider` with real paid sales counts.
+  - Verified with `OrderAndPaymentIntegrationTest` (8/8 tests passing).
 - **Next:**
-  - Stage 6: Cart, orders, gift mode, Razorpay order creation, payment and webhook signature verification, amounts computed on the server in paise.
+  - Stage 7: Reviews, reports with admin queue, seller dashboard stats, festival collections.
 - **Decisions:**
-  - Encoded cursor offsets (`newOffset:oldOffset`) in URL-safe Base64 so the 30% new-products rule holds deterministically across every cursor page size without duplicates.
+  - Used `@Transactional(noRollbackFor = BadRequestException.class)` on `OrderService.verifyPayment` so invalid-signature attempts persist `PAYMENT_FAILED` while returning HTTP 400.
