@@ -39,6 +39,20 @@
   - Verified `./mvnw clean verify` passes all **13 tests** with 0 failures/errors/skipped.
   - Verified live startup against local Docker MySQL 8 and Qdrant (`dev` profile, Hibernate `ddl-auto: validate` green, `/api/health` UP, Swagger UI HTTP 200 with 56 OpenAPI paths, `/api/categories`, `/api/feed`, `/api/auth/register` + `/api/auth/login`, and `/api/chat` off-topic refusal).
 - **Next:**
-  - Backend is complete (Stages 0–10). Ready for Frontend (Stage 11) when requested.
+  - Frontend Stage 1–9 in `/frontend`.
 - **Decisions:**
   - Used multi-stage `eclipse-temurin:21-jdk-jammy` -> `eclipse-temurin:21-jre-jammy` Docker image running as non-root user and honoring `${PORT:-8080}`.
+
+---
+
+## Frontend Stage 1 — Vite, React, TypeScript, Tailwind & i18n Setup (Done)
+- **Done:**
+  - Scaffolded `/frontend` with Vite 8, React 19, TypeScript, Tailwind CSS v4 (`@tailwindcss/vite`), React Router, TanStack Query, Axios, Lucide icons, Vitest + Testing Library, and `i18next` with English (`en`), Telugu (`te`), and Hindi (`hi`).
+  - Created `frontend/.env.example` and `frontend/.env` (`VITE_API_URL=http://localhost:8080`).
+  - Verified live backend CORS allows `http://localhost:5173` with credentials (`Access-Control-Allow-Credentials: true`).
+  - Built Axios client with in-memory JWT storage, `withCredentials: true`, and automatic `/api/auth/refresh` retry interceptor.
+  - Verified `npm run build` and `npm run lint` pass with 0 errors.
+- **Next:**
+  - Frontend Stage 2: Layout, mobile bottom nav, language switcher, register/login/logout, role-based route protection (`BUYER`, `SELLER`, `ADMIN`).
+- **Decisions:**
+  - Used `erasableSyntaxOnly`-compatible TypeScript types matching backend OpenAPI schemas (`/v3/api-docs`).
