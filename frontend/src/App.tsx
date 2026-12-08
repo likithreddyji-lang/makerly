@@ -12,6 +12,10 @@ import { ExplorePage } from './pages/ExplorePage';
 import { ProductDetailPage } from './pages/ProductDetailPage';
 import { WishlistPage } from './pages/WishlistPage';
 import { CollectionDetailPage } from './pages/CollectionDetailPage';
+import { CartPage } from './pages/CartPage';
+import { CheckoutPage } from './pages/CheckoutPage';
+import { OrderSuccessPage, PackingSlipPage } from './pages/OrderSuccessPage';
+import { MyOrdersPage } from './pages/MyOrdersPage';
 import { EmptyState } from './components/StateViews';
 
 const queryClient = new QueryClient({
@@ -61,7 +65,15 @@ export default function App() {
                 path="/cart"
                 element={
                   <ProtectedRoute>
-                    <ComingSoon title="Cart" />
+                    <CartPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/checkout"
+                element={
+                  <ProtectedRoute>
+                    <CheckoutPage />
                   </ProtectedRoute>
                 }
               />
@@ -69,7 +81,23 @@ export default function App() {
                 path="/orders"
                 element={
                   <ProtectedRoute>
-                    <ComingSoon title="My Orders" />
+                    <MyOrdersPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/orders/:id/success"
+                element={
+                  <ProtectedRoute>
+                    <OrderSuccessPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/orders/:id/packing-slip"
+                element={
+                  <ProtectedRoute>
+                    <PackingSlipPage />
                   </ProtectedRoute>
                 }
               />

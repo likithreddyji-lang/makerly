@@ -64,11 +64,31 @@
   - Built `ProtectedRoute` with role checks (`BUYER`, `SELLER`, `ADMIN`), reusable `LoadingState`/`EmptyState`/`ErrorState`, `LoginPage`, `RegisterPage`, and `NotificationsPage`.
   - Verified `npm run build` and `npm run lint` pass with 0 warnings and 0 errors.
 
+## Frontend Stage 5 — Cart, Gift Checkout, Razorpay & Orders (Done — Audited)
+- **Audit Note (Resumed Session):** Verified `frontend/` Stages 1–5 build (`vite build`) and lint (`oxlint`) cleanly with 0 warnings/errors. Stages 6–9 remain to be built.
+- **Done:**
+  - Built `CartPage` (`/cart`) with quantity controls, item removal, return-rule reminder per line, and server-computed subtotal/shipping/total in paise.
+  - Built `CheckoutPage` (`/checkout`) with delivery address, Gift Mode toggle & gift message, Razorpay test checkout script integration, and friendly missing-key banner when Razorpay test keys are unconfigured.
+  - Built `OrderSuccessPage` (`/orders/:id/success`), `PackingSlipPage` (`/orders/:id/packing-slip` hiding prices in gift mode), and `MyOrdersPage` (`/orders`).
+  - Verified `npm run build` and `npm run lint` pass with 0 warnings and 0 errors.
+- **Next:**
+  - Frontend Stage 6: Seller area (application with declaration, pending/rejected status screen, add/edit product with Cloudinary signed upload + friendly missing-key fallback, return-rule fields, my products, dashboard stats, maker story editor).
+
 ## Frontend Stage 3 — Ranked Scroll Feed & Festival Banner (Done)
 - **Done:**
   - Built `ProductCard` with lazy-loaded Cloudinary-optimized photos, title, price in ₹, heart like toggle, seller name + verified badge, new arrival pill, and quick Add to Cart.
   - Built `FeedSkeleton` loaders and `FeedPage` using `useInfiniteQuery` cursor pagination (`/api/feed`) with `IntersectionObserver` infinite scroll + fallback button, empty/error states, and active festival collection banner (`/api/collections/active`).
   - Verified `npm run build` and `npm run lint` pass with 0 warnings and 0 errors.
+
+## Frontend Stage 5 — Cart, Gift Checkout, Razorpay & Orders (Done — Audited)
+- **Audit Note (Resumed Session):** Verified `frontend/` Stages 1–5 build (`vite build`) and lint (`oxlint`) cleanly with 0 warnings/errors. Stages 6–9 remain to be built.
+- **Done:**
+  - Built `CartPage` (`/cart`) with quantity controls, item removal, return-rule reminder per line, and server-computed subtotal/shipping/total in paise.
+  - Built `CheckoutPage` (`/checkout`) with delivery address, Gift Mode toggle & gift message, Razorpay test checkout script integration, and friendly missing-key banner when Razorpay test keys are unconfigured.
+  - Built `OrderSuccessPage` (`/orders/:id/success`), `PackingSlipPage` (`/orders/:id/packing-slip` hiding prices in gift mode), and `MyOrdersPage` (`/orders`).
+  - Verified `npm run build` and `npm run lint` pass with 0 warnings and 0 errors.
+- **Next:**
+  - Frontend Stage 6: Seller area (application with declaration, pending/rejected status screen, add/edit product with Cloudinary signed upload + friendly missing-key fallback, return-rule fields, my products, dashboard stats, maker story editor).
 - **Next:**
   - Frontend Stage 5: Cart, checkout with gift mode, Razorpay test checkout (friendly missing-key fallback), order success, my orders, and packing slip.
 
@@ -78,3 +98,13 @@
   - Built `ProductDetailPage` with photo gallery, view recording, Maker Story link, Return Rule box (`returnable`, `returnWindowDays`, `returnConditions`), wishlist toggle, buyer reviews form/list, and listing report form.
   - Built `WishlistPage` and `CollectionDetailPage`.
   - Verified `npm run build` and `npm run lint` pass with 0 warnings and 0 errors.
+
+## Frontend Stage 5 — Cart, Gift Checkout, Razorpay & Orders (Done — Audited)
+- **Audit Note (Resumed Session):** Verified `frontend/` Stages 1–5 build (`vite build`) and lint (`oxlint`) cleanly with 0 warnings/errors. Stages 6–9 remain to be built.
+- **Done:**
+  - Built `CartPage` (`/cart`) with quantity controls, item removal, return-rule reminder per line, and server-computed subtotal/shipping/total in paise.
+  - Built `CheckoutPage` (`/checkout`) with delivery address, Gift Mode toggle & gift message, Razorpay test checkout script integration, and friendly missing-key banner when Razorpay test keys are unconfigured.
+  - Built `OrderSuccessPage` (`/orders/:id/success`), `PackingSlipPage` (`/orders/:id/packing-slip` hiding prices in gift mode), and `MyOrdersPage` (`/orders`).
+  - Verified `npm run build` and `npm run lint` pass with 0 warnings and 0 errors.
+- **Next:**
+  - Frontend Stage 6: Seller area (application with declaration, pending/rejected status screen, add/edit product with Cloudinary signed upload + friendly missing-key fallback, return-rule fields, my products, dashboard stats, maker story editor).
