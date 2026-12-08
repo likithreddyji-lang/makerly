@@ -37,7 +37,12 @@
 - **Done:**
   - Built `CartPage` (`/cart`), `CheckoutPage` (`/checkout` with gift mode, gift message, Razorpay test checkout, and friendly missing-key fallback), `OrderSuccessPage`, `PackingSlipPage` (hiding prices in gift mode), and `MyOrdersPage` (`/orders`).
 - **Next:**
-  - Frontend Stage 8: Floating AI chatbot widget across all pages using `/api/chat`, polite error & rate-limit handling.
+  - Frontend Stage 9: Maker Story page, How Ranking Works, Return & Refund Policy, Contact & Grievance Officer, Terms, Privacy, page titles/meta tags, accessibility basics, and component tests.
+
+## Frontend Stage 8 — Floating AI Chatbot Widget (Done)
+- **Done:**
+  - Built `ChatbotWidget` floating on all pages (`Layout`) using `POST /api/chat` with session ID, greeting, loading indicator, and friendly handling of rate limits (`429`) and missing AI configuration (`503`).
+  - Verified `npm run build` and `npm run lint` pass with 0 warnings/errors.
 
 ## Frontend Stage 7 — Admin Area (Done)
 - **Done:**

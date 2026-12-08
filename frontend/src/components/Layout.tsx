@@ -17,6 +17,7 @@ import { api } from '../api/client';
 import { useAuth } from '../context/useAuth';
 import type { CartDto, NotificationListResponse } from '../types/api';
 import { LanguageSwitcher } from './LanguageSwitcher';
+import { ChatbotWidget } from './ChatbotWidget';
 
 export function Layout() {
   const { t } = useTranslation();
@@ -261,6 +262,8 @@ export function Layout() {
           )}
         </NavLink>
       </nav>
+
+      <ChatbotWidget />
     </div>
   );
 }
