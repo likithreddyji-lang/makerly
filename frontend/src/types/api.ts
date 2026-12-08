@@ -316,3 +316,14 @@ export interface PolicyIngestResponse {
   chunksIndexed: number;
   files: string[];
 }
+
+export interface ChatLogDto {
+  id: number;
+  userId: number | null;
+  sessionId: string | null;
+  question: string;
+  answer: string;
+  intent: ChatIntent;
+  refused: boolean;
+  createdAt: string;
+}

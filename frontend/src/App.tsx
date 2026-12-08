@@ -17,6 +17,7 @@ import { CheckoutPage } from './pages/CheckoutPage';
 import { OrderSuccessPage, PackingSlipPage } from './pages/OrderSuccessPage';
 import { MyOrdersPage } from './pages/MyOrdersPage';
 import { SellerPortalPage } from './pages/seller/SellerPortalPage';
+import { AdminConsolePage } from './pages/admin/AdminConsolePage';
 import { EmptyState } from './components/StateViews';
 
 const queryClient = new QueryClient({
@@ -114,7 +115,7 @@ export default function App() {
                 path="/admin"
                 element={
                   <ProtectedRoute allowedRoles={['ADMIN']}>
-                    <ComingSoon title="Admin Console" />
+                    <AdminConsolePage />
                   </ProtectedRoute>
                 }
               />

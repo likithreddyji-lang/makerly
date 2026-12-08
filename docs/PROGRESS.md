@@ -37,7 +37,12 @@
 - **Done:**
   - Built `CartPage` (`/cart`), `CheckoutPage` (`/checkout` with gift mode, gift message, Razorpay test checkout, and friendly missing-key fallback), `OrderSuccessPage`, `PackingSlipPage` (hiding prices in gift mode), and `MyOrdersPage` (`/orders`).
 - **Next:**
-  - Frontend Stage 7: Admin area (approve/reject sellers and products, reports queue, categories & return defaults, festival collections, policy ingestion button).
+  - Frontend Stage 8: Floating AI chatbot widget across all pages using `/api/chat`, polite error & rate-limit handling.
+
+## Frontend Stage 7 — Admin Area (Done)
+- **Done:**
+  - Built `AdminConsolePage` (`/admin`) with tabs for Sellers (approve/reject with reason), Products (approve/remove with reason), Reports queue (dismiss or resolve & remove product), Categories & Return Defaults, Festival Collections (create & view), and Chatbot RAG (policy ingestion trigger + recent chat logs).
+  - Verified `npm run build` and `npm run lint` pass with 0 warnings/errors.
 
 ## Frontend Stage 6 — Seller Area (Done)
 - **Done:**
