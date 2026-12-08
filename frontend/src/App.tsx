@@ -16,6 +16,7 @@ import { CartPage } from './pages/CartPage';
 import { CheckoutPage } from './pages/CheckoutPage';
 import { OrderSuccessPage, PackingSlipPage } from './pages/OrderSuccessPage';
 import { MyOrdersPage } from './pages/MyOrdersPage';
+import { SellerPortalPage } from './pages/seller/SellerPortalPage';
 import { EmptyState } from './components/StateViews';
 
 const queryClient = new QueryClient({
@@ -105,7 +106,7 @@ export default function App() {
                 path="/seller"
                 element={
                   <ProtectedRoute allowedRoles={['BUYER', 'SELLER', 'ADMIN']}>
-                    <ComingSoon title="Seller Area" />
+                    <SellerPortalPage />
                   </ProtectedRoute>
                 }
               />
