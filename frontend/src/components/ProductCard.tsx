@@ -39,7 +39,7 @@ export function ProductCard({ item }: { item: FeedItemDto }) {
     mutationFn: () => api.post('/api/cart/items', { productId: item.id, quantity: 1 }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['cart'] });
-      setToast('Added to cart');
+      setToast(t('feed.addedToCart'));
       setTimeout(() => setToast(null), 2000);
     },
     onError: (err) => {

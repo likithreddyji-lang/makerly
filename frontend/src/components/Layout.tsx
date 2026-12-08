@@ -51,6 +51,12 @@ export function Layout() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FAF7F2] pb-20 md:pb-0">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-4 focus:py-2 focus:rounded-xl focus:bg-[#C2593F] focus:text-white focus:text-sm focus:font-semibold"
+      >
+        Skip to content
+      </a>
       <header className="sticky top-0 z-30 border-b border-[#E7DDD1] bg-[#FAF7F2]/95 backdrop-blur-xs">
         <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
           <Link to="/" className="flex items-center gap-2 shrink-0">
@@ -154,7 +160,7 @@ export function Layout() {
         </div>
       </header>
 
-      <main className="flex-1 max-w-5xl w-full mx-auto px-4 py-5">
+      <main id="main-content" className="flex-1 max-w-5xl w-full mx-auto px-4 py-5">
         <Outlet />
       </main>
 

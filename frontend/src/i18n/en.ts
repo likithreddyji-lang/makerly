@@ -59,6 +59,8 @@ export const en = {
     emptyBody: 'Check back soon or ask an admin to approve new maker listings.',
     likesCount: '{{count}} likes',
     addToCart: 'Add to cart',
+    addedToCart: 'Added to cart',
+    exploreCollection: 'Explore collection ({{count}})',
   },
   discovery: {
     searchPlaceholder: 'Search pickles, baskets, pottery, makers...',

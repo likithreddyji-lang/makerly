@@ -8,9 +8,11 @@ import { FeedSkeleton } from '../components/FeedSkeleton';
 import { ProductCard } from '../components/ProductCard';
 import { EmptyState, ErrorState } from '../components/StateViews';
 import type { CollectionDto, FeedResponseDto } from '../types/api';
+import { usePageTitle } from '../utils/usePageTitle';
 
 export function FeedPage() {
   const { t } = useTranslation();
+  usePageTitle(t('feed.title'), t('tagline'));
   const sentinelRef = useRef<HTMLDivElement | null>(null);
 
   const { data: activeCollections } = useQuery({
@@ -79,7 +81,7 @@ export function FeedPage() {
               to={`/collections/${featuredCollection.slug}`}
               className="inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-white text-[#C2593F] font-semibold text-sm hover:bg-[#FAF7F2] shrink-0"
             >
-              Explore collection ({featuredCollection.products.length})
+              {t('feed.exploreCollection', { count: featuredCollection.products.length })}
             </Link>
           </div>
         </section>

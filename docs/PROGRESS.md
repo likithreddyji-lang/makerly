@@ -37,7 +37,15 @@
 - **Done:**
   - Built `CartPage` (`/cart`), `CheckoutPage` (`/checkout` with gift mode, gift message, Razorpay test checkout, and friendly missing-key fallback), `OrderSuccessPage`, `PackingSlipPage` (hiding prices in gift mode), and `MyOrdersPage` (`/orders`).
 - **Next:**
-  - Frontend Stage 9: Maker Story page, How Ranking Works, Return & Refund Policy, Contact & Grievance Officer, Terms, Privacy, page titles/meta tags, accessibility basics, and component tests.
+  - All Backend (Stages 0–10) and Frontend (Stages 1–9) complete! Ready for deployment or optional live browser walkthrough.
+
+## Frontend Stage 9 — Maker Story, Policy Pages, SEO, Accessibility & Tests (Done)
+- **Done:**
+  - Built `MakerStoryPage` (`/sellers/:sellerId/story`) displaying verified badge, place, craft type, story, and how-made details.
+  - Built `HowRankingWorksPage` (`/how-ranking-works` wired to `/api/public/ranking-info`), `ReturnRefundPolicyPage` (`/return-policy`), `ContactGrievancePage` (`/contact` with placeholder Grievance Officer details), `TermsPage` (`/terms`), and `PrivacyPage` (`/privacy`).
+  - Added `usePageTitle` hook updating document titles and meta descriptions, skip-to-content link and accessible landmarks/labels in `Layout`, and `vercel.json` SPA rewrites.
+  - Added Vitest + Testing Library component tests in `src/test/AppComponents.test.tsx` (language switcher across `en`/`te`/`hi`, `ProductCard`, and `ChatbotWidget` off-topic refusal).
+  - Verified `npm test` (3/3 passed), `npm run build` (0 errors), `npm run lint` (`oxlint` 0 warnings, 0 errors), and live integration of `npm run dev` (`http://localhost:5173`) against the running backend (`http://localhost:8080`).
 
 ## Frontend Stage 8 — Floating AI Chatbot Widget (Done)
 - **Done:**

@@ -59,6 +59,8 @@ export const te = {
     emptyBody: 'కొత్త తయారీదారుల జాబితాల కోసం త్వరలో మళ్ళీ చూడండి.',
     likesCount: '{{count}} లైక్‌లు',
     addToCart: 'కార్ట్‌లో చేర్చండి',
+    addedToCart: 'కార్ట్‌లో చేర్చబడింది',
+    exploreCollection: 'సేకరణ చూడండి ({{count}})',
   },
   discovery: {
     searchPlaceholder: 'ఊరగాయలు, బుట్టలు, కుండలు, తయారీదారులను వెతకండి...',

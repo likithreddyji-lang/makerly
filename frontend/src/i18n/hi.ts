@@ -59,6 +59,8 @@ export const hi = {
     emptyBody: 'नई कारीगर लिस्टिंग के लिए जल्द ही वापस देखें।',
     likesCount: '{{count}} पसंद',
     addToCart: 'कार्ट में जोड़ें',
+    addedToCart: 'कार्ट में जोड़ा गया',
+    exploreCollection: 'संग्रह देखें ({{count}})',
   },
   discovery: {
     searchPlaceholder: 'अचार, टोकरियाँ, मिट्टी के बर्तन, कारीगर खोजें...',

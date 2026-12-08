@@ -18,6 +18,7 @@ import { EmptyState, ErrorState, LoadingState } from '../components/StateViews';
 import { useAuth } from '../context/useAuth';
 import type { ProductDto, ProductReviewsResponse } from '../types/api';
 import { optimizeImageUrl } from '../utils/media';
+import { usePageTitle } from '../utils/usePageTitle';
 
 export function ProductDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -47,6 +48,8 @@ export function ProductDetailPage() {
     enabled: Number.isFinite(productId) && productId > 0,
   });
 
+  usePageTitle(product?.title ?? 'Product');
+
   const { data: reviewsData } = useQuery({
     queryKey: ['product-reviews', productId],
     queryFn: async () => (await api.get<ProductReviewsResponse>(`/api/products/${productId}/reviews`)).data,
@@ -72,7 +75,7 @@ export function ProductDetailPage() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['cart'] });
       setActionError(null);
-      setActionMessage('Added to cart');
+      setActionMessage(t('feed.addedToCart'));
     },
     onError: (err) => {
       setActionMessage(null);

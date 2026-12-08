@@ -26,8 +26,8 @@ export function ChatbotWidget() {
   const listEndRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    if (open) {
-      listEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (open && typeof listEndRef.current?.scrollIntoView === 'function') {
+      listEndRef.current.scrollIntoView({ behavior: 'smooth' });
     }
   }, [messages, open]);
 

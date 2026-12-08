@@ -9,9 +9,11 @@ import { FeedSkeleton } from '../components/FeedSkeleton';
 import { ProductCard } from '../components/ProductCard';
 import { EmptyState, ErrorState } from '../components/StateViews';
 import type { CategoryDto, FeedResponseDto } from '../types/api';
+import { usePageTitle } from '../utils/usePageTitle';
 
 export function ExplorePage() {
   const { t } = useTranslation();
+  usePageTitle(t('discovery.searchTitle'));
   const [searchParams, setSearchParams] = useSearchParams();
 
   const initialQ = searchParams.get('q') ?? '';
