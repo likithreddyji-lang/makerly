@@ -2,6 +2,7 @@ package com.makerly;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.makerly.dto.auth.ChangePasswordRequest;
 import com.makerly.dto.auth.LoginRequest;
 import com.makerly.dto.auth.RegisterRequest;
 import jakarta.servlet.http.Cookie;
@@ -121,5 +122,56 @@ class AuthIntegrationTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors.email").exists())
                 .andExpect(jsonPath("$.fieldErrors.password").exists());
+    }
+
+    @Test
+    void changePasswordRequiresCurrentPasswordUpdatesHashAndRevokesOldTokens() throws Exception {
+        RegisterRequest reg = new RegisterRequest("Meera Nair", "meera@example.com", "InitialPass123!", null);
+        MvcResult regResult = mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(reg)))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        String token = objectMapper.readTree(regResult.getResponse().getContentAsString()).get("accessToken").asText();
+        Cookie oldRefresh = regResult.getResponse().getCookie("makerly_refresh");
+        assertThat(oldRefresh).isNotNull();
+
+        // Wrong current password returns 400
+        mockMvc.perform(post("/api/auth/change-password")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new ChangePasswordRequest("WrongCurrent123!", "NewStrongPass99!"))))
+                .andExpect(status().isBadRequest());
+
+        // Valid change password succeeds and rotates refresh cookie
+        MvcResult cpResult = mockMvc.perform(post("/api/auth/change-password")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new ChangePasswordRequest("InitialPass123!", "NewStrongPass99!"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.message").value("Password updated successfully."))
+                .andExpect(cookie().exists("makerly_refresh"))
+                .andReturn();
+
+        Cookie newRefresh = cpResult.getResponse().getCookie("makerly_refresh");
+        assertThat(newRefresh).isNotNull();
+        assertThat(newRefresh.getValue()).isNotEqualTo(oldRefresh.getValue());
+
+        // Old refresh token was revoked
+        mockMvc.perform(post("/api/auth/refresh").cookie(oldRefresh))
+                .andExpect(status().isUnauthorized());
+
+        // Old password fails, new password works
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new LoginRequest("meera@example.com", "InitialPass123!"))))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new LoginRequest("meera@example.com", "NewStrongPass99!"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accessToken").isNotEmpty());
     }
 }

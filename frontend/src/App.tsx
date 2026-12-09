@@ -19,6 +19,7 @@ import { MyOrdersPage } from './pages/MyOrdersPage';
 import { SellerPortalPage } from './pages/seller/SellerPortalPage';
 import { AdminConsolePage } from './pages/admin/AdminConsolePage';
 import { MakerStoryPage } from './pages/MakerStoryPage';
+import { AccountPage } from './pages/AccountPage';
 import {
   ContactGrievancePage,
   HowRankingWorksPage,
@@ -119,6 +120,14 @@ export default function App() {
                 element={
                   <ProtectedRoute allowedRoles={['ADMIN']}>
                     <AdminConsolePage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/account"
+                element={
+                  <ProtectedRoute>
+                    <AccountPage />
                   </ProtectedRoute>
                 }
               />

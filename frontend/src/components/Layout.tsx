@@ -130,6 +130,14 @@ export function Layout() {
                     </span>
                   )}
                 </Link>
+                <Link
+                  to="/account"
+                  aria-label={t('nav.account')}
+                  title={t('nav.account')}
+                  className="inline-flex items-center justify-center h-11 w-11 rounded-xl hover:bg-[#F1EAE0] text-[#5A4E45]"
+                >
+                  <UserIcon className="h-5 w-5" />
+                </Link>
                 <button
                   type="button"
                   onClick={handleLogout}

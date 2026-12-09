@@ -9,6 +9,7 @@ import { AuthContext } from '../context/useAuth';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { ProductCard } from '../components/ProductCard';
 import { ChatbotWidget } from '../components/ChatbotWidget';
+import { AccountPage } from '../pages/AccountPage';
 import { api } from '../api/client';
 import type { FeedItemDto } from '../types/api';
 
@@ -131,6 +132,54 @@ describe('Makerly Frontend Core Components', () => {
     expect(container.querySelectorAll('br')).toHaveLength(1);
     expect(container.querySelector('script')).toBeNull();
     expect(screen.getByText('<script>alert("xss")</script>')).toBeInTheDocument();
+    postSpy.mockRestore();
+  });
+
+  it('validates and submits change password form on account page', async () => {
+    const postSpy = vi.spyOn(api, 'post').mockResolvedValueOnce({
+      data: { message: 'Password updated successfully.' },
+    });
+
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <AuthContext.Provider
+          value={{
+            user: {
+              id: 1,
+              fullName: 'Admin',
+              email: 'admin@makerly.in',
+              phone: null,
+              role: 'ADMIN',
+              status: 'ACTIVE',
+            },
+            isLoading: false,
+            isAuthenticated: true,
+            login: vi.fn(),
+            register: vi.fn(),
+            logout: vi.fn(),
+            refreshUser: vi.fn(),
+          }}
+        >
+          <MemoryRouter>
+            <AccountPage />
+          </MemoryRouter>
+        </AuthContext.Provider>
+      </QueryClientProvider>,
+    );
+
+    fireEvent.change(screen.getByLabelText('Current password'), { target: { value: 'OldPassword123' } });
+    fireEvent.change(screen.getByLabelText('New password'), { target: { value: 'NewStrongPass99!' } });
+    fireEvent.change(screen.getByLabelText('Confirm new password'), { target: { value: 'NewStrongPass99!' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Update password' }));
+
+    await waitFor(() =>
+      expect(screen.getByText('Password updated successfully.')).toBeInTheDocument(),
+    );
+    expect(postSpy).toHaveBeenCalledWith('/api/auth/change-password', {
+      currentPassword: 'OldPassword123',
+      newPassword: 'NewStrongPass99!',
+    });
     postSpy.mockRestore();
   });
 });

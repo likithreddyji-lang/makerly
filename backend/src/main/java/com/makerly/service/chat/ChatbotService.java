@@ -38,7 +38,8 @@ public class ChatbotService {
             "application", "verified", "story", "craft", "handmade", "order", "orders", "cart", "wishlist",
             "gift", "collection", "festival", "support", "contact", "grievance", "help", "policy", "policies",
             "pickle", "basket", "vase", "pottery", "book", "textile", "handloom", "bamboo", "terracotta",
-            "price", "stock", "review", "report", "fee", "charge"
+            "price", "stock", "review", "report", "fee", "charge", "cancel", "cancellation",
+            "grievance", "hours", "email", "phone", "damaged"
     );
 
     private static final List<String> OFF_TOPIC_HINTS = List.of(
@@ -151,17 +152,58 @@ public class ChatbotService {
 
     private static boolean isClearlyOffTopic(String q) {
         String lower = q.toLowerCase(Locale.ROOT);
-        boolean hasDomainHint = MAKERLY_DOMAIN_HINTS.stream().anyMatch(lower::contains);
-        if (!hasDomainHint) {
+        if (OFF_TOPIC_HINTS.stream().anyMatch(lower::contains)) {
             return true;
         }
-        return OFF_TOPIC_HINTS.stream().anyMatch(lower::contains);
+        return !hasDomainHint(lower);
+    }
+
+    private static boolean hasDomainHint(String lower) {
+        if (MAKERLY_DOMAIN_HINTS.stream().anyMatch(lower::contains)) {
+            return true;
+        }
+        for (String token : lower.split("[^a-z]+")) {
+            if (token.length() < 5) {
+                continue;
+            }
+            int maxDist = token.length() >= 8 ? 2 : 1;
+            for (String hint : MAKERLY_DOMAIN_HINTS) {
+                if (hint.length() >= 5 && Math.abs(hint.length() - token.length()) <= maxDist
+                        && damerauLevenshtein(token, hint) <= maxDist) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static int damerauLevenshtein(String a, String b) {
+        int n = a.length();
+        int m = b.length();
+        int[][] dp = new int[n + 1][m + 1];
+        for (int i = 0; i <= n; i++) dp[i][0] = i;
+        for (int j = 0; j <= m; j++) dp[0][j] = j;
+        for (int i = 1; i <= n; i++) {
+            for (int j = 1; j <= m; j++) {
+                int cost = a.charAt(i - 1) == b.charAt(j - 1) ? 0 : 1;
+                int val = Math.min(Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1), dp[i - 1][j - 1] + cost);
+                if (i > 1 && j > 1 && a.charAt(i - 1) == b.charAt(j - 2) && a.charAt(i - 2) == b.charAt(j - 1)) {
+                    val = Math.min(val, dp[i - 2][j - 2] + 1);
+                }
+                dp[i][j] = val;
+            }
+        }
+        return dp[n][m];
     }
 
     private static ChatIntent classifyIntent(String q) {
         String lower = q.toLowerCase(Locale.ROOT);
-        if ((lower.contains("return") || lower.contains("refund"))
-                && !lower.contains("policy") && !lower.contains("general") && !lower.contains("how do returns work")) {
+        String[] tokens = lower.split("[^a-z]+");
+        boolean mentionsReturnOrRefund = lower.contains("return") || lower.contains("refund")
+                || hasFuzzyToken(tokens, "return", 1) || hasFuzzyToken(tokens, "refund", 1);
+        boolean mentionsPolicy = lower.contains("policy") || hasFuzzyToken(tokens, "policy", 1);
+        if (mentionsReturnOrRefund
+                && !mentionsPolicy && !lower.contains("general") && !lower.contains("how do returns work")) {
             // Check if asking about a specific product's return rule (e.g. "can I return bamboo basket", "return days for mango pickle")
             if (lower.contains("for ") || lower.contains("this ") || lower.contains("product")
                     || lower.contains("basket") || lower.contains("vase") || lower.contains("pickle")
@@ -171,7 +213,8 @@ public class ChatbotService {
             }
         }
         if (lower.contains("categor") || lower.contains("product type") || lower.contains("types of product")
-                || lower.contains("what do you sell") || lower.contains("what can i buy")) {
+                || lower.contains("what do you sell") || lower.contains("what can i buy")
+                || hasFuzzyToken(tokens, "category", 1) || hasFuzzyToken(tokens, "categories", 2)) {
             return ChatIntent.CATEGORIES;
         }
         if (lower.contains("top product") || lower.contains("best product") || lower.contains("popular product")
@@ -179,6 +222,16 @@ public class ChatbotService {
             return ChatIntent.TOP_PRODUCTS;
         }
         return ChatIntent.POLICY;
+    }
+
+    private static boolean hasFuzzyToken(String[] tokens, String target, int maxDist) {
+        for (String token : tokens) {
+            if (token.length() >= 5 && Math.abs(token.length() - target.length()) <= maxDist
+                    && damerauLevenshtein(token, target) <= maxDist) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private String buildSystemPrompt(ChatIntent intent, String policyContext) {

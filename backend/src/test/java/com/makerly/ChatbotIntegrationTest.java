@@ -149,8 +149,21 @@ class ChatbotIntegrationTest {
                 .andExpect(jsonPath("$.intent").value("POLICY"))
                 .andExpect(jsonPath("$.refused").value(false));
 
-        // 5. Rate limit: 10 msgs/min per user (we already sent 4, send 6 more = 10, 11th -> 429)
-        for (int i = 0; i < 6; i++) {
+        // 4b. Typo tolerance: "suppourt number" is treated like "support number" (not refused)
+        when(policyVectorGateway.searchPolicyChunks(org.mockito.ArgumentMatchers.eq("suppourt number"), anyDouble(), anyInt()))
+                .thenReturn(List.of("Support phone: 9032941420"));
+        when(llmGateway.ask(anyString(), anyString()))
+                .thenReturn("Support phone number is 9032941420.");
+        mockMvc.perform(post("/api/chat")
+                        .header("Authorization", "Bearer " + userToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new ChatRequest("suppourt number", "s1"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.intent").value("POLICY"))
+                .andExpect(jsonPath("$.refused").value(false));
+
+        // 5. Rate limit: 10 msgs/min per user (we already sent 5, send 5 more = 10, 11th -> 429)
+        for (int i = 0; i < 5; i++) {
             mockMvc.perform(post("/api/chat")
                             .header("Authorization", "Bearer " + userToken)
                             .contentType(MediaType.APPLICATION_JSON)

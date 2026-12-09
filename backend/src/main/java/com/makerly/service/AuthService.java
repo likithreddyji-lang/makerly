@@ -2,6 +2,7 @@ package com.makerly.service;
 
 import com.makerly.config.AppProperties;
 import com.makerly.dto.auth.AuthResponse;
+import com.makerly.dto.auth.ChangePasswordRequest;
 import com.makerly.dto.auth.LoginRequest;
 import com.makerly.dto.auth.RegisterRequest;
 import com.makerly.dto.auth.UserDto;
@@ -9,6 +10,7 @@ import com.makerly.entity.RefreshToken;
 import com.makerly.entity.Role;
 import com.makerly.entity.User;
 import com.makerly.entity.UserStatus;
+import com.makerly.exception.BadRequestException;
 import com.makerly.exception.ConflictException;
 import com.makerly.exception.RateLimitExceededException;
 import com.makerly.exception.ResourceNotFoundException;
@@ -138,6 +140,22 @@ public class AuthService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found."));
         return UserDto.from(user);
+    }
+
+    @Transactional
+    public ResponseCookie changePassword(Long userId, ChangePasswordRequest req) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found."));
+        if (!passwordEncoder.matches(req.currentPassword(), user.getPasswordHash())) {
+            throw new BadRequestException("Current password is incorrect.");
+        }
+        if (req.newPassword().equals(req.currentPassword())) {
+            throw new BadRequestException("New password must be different from your current password.");
+        }
+        user.setPasswordHash(passwordEncoder.encode(req.newPassword()));
+        userRepository.save(user);
+        refreshTokenRepository.revokeAllActiveForUser(user.getId());
+        return issueTokens(user).refreshCookie();
     }
 
     private AuthResult issueTokens(User user) {

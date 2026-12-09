@@ -1,6 +1,7 @@
 package com.makerly.controller;
 
 import com.makerly.dto.auth.AuthResponse;
+import com.makerly.dto.auth.ChangePasswordRequest;
 import com.makerly.dto.auth.LoginRequest;
 import com.makerly.dto.auth.RegisterRequest;
 import com.makerly.dto.auth.UserDto;
@@ -64,6 +65,14 @@ public class AuthController {
     @GetMapping("/me")
     public ResponseEntity<UserDto> me() {
         return ResponseEntity.ok(authService.getCurrentUser(SecurityUtils.currentPrincipal().getId()));
+    }
+
+    @PostMapping("/change-password")
+    public ResponseEntity<Map<String, String>> changePassword(@Valid @RequestBody ChangePasswordRequest request) {
+        ResponseCookie rotated = authService.changePassword(SecurityUtils.currentPrincipal().getId(), request);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, rotated.toString())
+                .body(Map.of("message", "Password updated successfully."));
     }
 
     private static String extractClientIp(HttpServletRequest request) {
