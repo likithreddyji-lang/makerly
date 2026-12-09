@@ -48,6 +48,18 @@ public class QdrantPolicyVectorGateway implements PolicyVectorGateway {
                 .build();
         try {
             List<Document> docs = vectorStore.similaritySearch(req);
+            if (log.isDebugEnabled()) {
+                log.debug("Policy RAG search for question='{}' (threshold={}, topK={}): {} hits",
+                        query, similarityThreshold, topK, docs != null ? docs.size() : 0);
+                if (docs != null) {
+                    for (int i = 0; i < docs.size(); i++) {
+                        Document d = docs.get(i);
+                        log.debug("  hit[{}] score={} source={} chunkIndex={}",
+                                i, d.getScore(), d.getMetadata().get("source"),
+                                d.getMetadata().get("chunkIndex"));
+                    }
+                }
+            }
             if (docs == null || docs.isEmpty()) {
                 return List.of();
             }

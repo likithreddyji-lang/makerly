@@ -39,7 +39,7 @@ spring:
         api-key: ${GEMINI_API_KEY:not-configured}
         chat:
           options:
-            model: ${GEMINI_CHAT_MODEL:gemini-2.5-flash}
+            model: ${GEMINI_CHAT_MODEL:gemini-3.5-flash-lite}
         embedding:
           api-key: ${GEMINI_API_KEY:not-configured}
           text:
@@ -95,7 +95,7 @@ makerly:
     phone: ${SUPPORT_PHONE:+91-80000-00000}
   ai:
     gemini-api-key: ${GEMINI_API_KEY:}
-    similarity-threshold: 0.65
+    similarity-threshold: ${AI_SIMILARITY_THRESHOLD:0.50}
   policies:
     dir: ${POLICIES_DIR:../docs/policies}
   admin-seed:
