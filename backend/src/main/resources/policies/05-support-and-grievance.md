@@ -1,16 +1,13 @@
-# [DRAFT] Support and Grievance Officer Policy
+# Makerly Support and Grievance Policy
 
-> Status: DRAFT — Review and customize before launch.
+## How do I contact Makerly support?
+- Support email: likithreddyji@gmail.com
+- Support phone: 9032941420
+- Support hours: 9 am - 9 pm
 
-## Customer & Maker Support
-- If you need help with an order, damaged delivery, account issue, or seller onboarding, reach out to our support team:
-  - Support Email: support@makerly.in
-  - Support Phone: +91-80000-00000
-  - Hours: Monday to Saturday, 9:30 AM to 6:30 PM IST.
+## Who is the Grievance Officer?
+- Name: likith reddy
+- Email: Please contact support (likithreddyji@gmail.com).
 
-## Reporting Listings
-- Any user can report a misleading, unsafe, or policy-violating product listing using the Report button on the product page.
-- Reports are reviewed by the Makerly moderation team.
-
-## Grievance Officer (India E-Commerce Rules)
-- For formal grievances or escalation, write to the Grievance Officer at support@makerly.in with your order number or product link and a brief description. We acknowledge grievances within 48 hours.
+## How soon do you reply to grievances?
+We reply to grievances within 5 hrs.
