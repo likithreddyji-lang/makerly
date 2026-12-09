@@ -81,6 +81,16 @@ public class MakerlyChatTools {
                     .orElse(List.of());
         }
         List<Product> matches = productRepository.findLiveForFeed(null, trimmed);
+        if (matches.isEmpty() && trimmed.contains(" ")) {
+            for (String token : trimmed.split("\\s+")) {
+                if (token.length() >= 4) {
+                    matches = productRepository.findLiveForFeed(null, token);
+                    if (!matches.isEmpty()) {
+                        break;
+                    }
+                }
+            }
+        }
         return matches.stream()
                 .limit(5)
                 .map(MakerlyChatTools::toReturnSummary)

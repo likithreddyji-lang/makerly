@@ -106,4 +106,31 @@ describe('Makerly Frontend Core Components', () => {
     }));
     postSpy.mockRestore();
   });
+
+  it('renders safe basic markdown in chatbot answers without allowing raw HTML', async () => {
+    const postSpy = vi.spyOn(api, 'post').mockResolvedValueOnce({
+      data: {
+        answer:
+          '**Shipping summary**\nLine two info\n- Dispatch in **2 to 4 business days**\n- Delivery in 5 to 9 days\n<script>alert("xss")</script>',
+        intent: 'POLICY',
+        refused: false,
+      },
+    });
+
+    const { container } = renderWithProviders(<ChatbotWidget />);
+    fireEvent.click(screen.getByRole('button', { name: /Makerly Assistant/i }));
+
+    const input = screen.getByPlaceholderText('Ask a question about Makerly...');
+    fireEvent.change(input, { target: { value: 'How long does delivery take?' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+
+    await waitFor(() => expect(screen.getByText('Shipping summary')).toBeInTheDocument());
+    expect(screen.getByText('Shipping summary').tagName).toBe('STRONG');
+    expect(screen.getByText('2 to 4 business days').tagName).toBe('STRONG');
+    expect(container.querySelectorAll('ul li')).toHaveLength(2);
+    expect(container.querySelectorAll('br')).toHaveLength(1);
+    expect(container.querySelector('script')).toBeNull();
+    expect(screen.getByText('<script>alert("xss")</script>')).toBeInTheDocument();
+    postSpy.mockRestore();
+  });
 });

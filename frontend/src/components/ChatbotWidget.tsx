@@ -5,6 +5,7 @@ import { MessageCircle, Send, Sparkles, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { api, getApiErrorMessage } from '../api/client';
 import type { ChatResponse } from '../types/api';
+import { SafeChatMarkdown } from './SafeChatMarkdown';
 
 interface ChatMessage {
   id: string;
@@ -98,13 +99,13 @@ export function ChatbotWidget() {
             {messages.map((m) => (
               <div key={m.id} className={`flex ${m.sender === 'user' ? 'justify-end' : 'justify-start'}`}>
                 <div
-                  className={`rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed max-w-[85%] whitespace-pre-line ${
+                  className={`rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed max-w-[85%] ${
                     m.sender === 'user'
-                      ? 'bg-[#C2593F] text-white rounded-tr-xs'
+                      ? 'bg-[#C2593F] text-white rounded-tr-xs whitespace-pre-line'
                       : 'bg-white border border-[#E7DDD1] text-[#1F1A17] rounded-tl-xs'
                   }`}
                 >
-                  {m.text}
+                  {m.sender === 'bot' ? <SafeChatMarkdown text={m.text} /> : m.text}
                 </div>
               </div>
             ))}
