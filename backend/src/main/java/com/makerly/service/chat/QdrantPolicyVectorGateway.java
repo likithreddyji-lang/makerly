@@ -4,6 +4,8 @@ import com.makerly.config.AppProperties;
 import com.makerly.dto.chat.PolicyIngestResponse;
 import com.makerly.exception.BadRequestException;
 import com.makerly.exception.ConfigurationException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
@@ -25,6 +27,8 @@ import java.util.stream.Stream;
 @Service
 public class QdrantPolicyVectorGateway implements PolicyVectorGateway {
 
+    private static final Logger log = LoggerFactory.getLogger(QdrantPolicyVectorGateway.class);
+
     private final VectorStore vectorStore;
     private final AppProperties properties;
 
@@ -42,14 +46,19 @@ public class QdrantPolicyVectorGateway implements PolicyVectorGateway {
                 .topK(topK)
                 .similarityThreshold(similarityThreshold)
                 .build();
-        List<Document> docs = vectorStore.similaritySearch(req);
-        if (docs == null || docs.isEmpty()) {
-            return List.of();
+        try {
+            List<Document> docs = vectorStore.similaritySearch(req);
+            if (docs == null || docs.isEmpty()) {
+                return List.of();
+            }
+            return docs.stream()
+                    .map(Document::getText)
+                    .filter(t -> t != null && !t.isBlank())
+                    .toList();
+        } catch (Exception e) {
+            log.error("Policy vector search failed: {}", e.getMessage(), e);
+            throw new BadRequestException("Policy search failed: " + extractSafeReason(e));
         }
-        return docs.stream()
-                .map(Document::getText)
-                .filter(t -> t != null && !t.isBlank())
-                .toList();
     }
 
     @Override
@@ -100,8 +109,28 @@ public class QdrantPolicyVectorGateway implements PolicyVectorGateway {
             throw new BadRequestException("No policy markdown files found in " + policyDir);
         }
 
-        vectorStore.add(documents);
+        try {
+            vectorStore.add(documents);
+        } catch (Exception e) {
+            log.error("Policy vector ingestion into Qdrant failed: {}", e.getMessage(), e);
+            throw new BadRequestException("Policy ingestion failed: " + extractSafeReason(e));
+        }
         return new PolicyIngestResponse(fileNames.size(), documents.size(), fileNames);
+    }
+
+    private static String extractSafeReason(Throwable t) {
+        Throwable cur = t;
+        while (cur.getCause() != null && cur.getCause() != cur) {
+            cur = cur.getCause();
+        }
+        String msg = cur.getMessage();
+        if (msg == null || msg.isBlank()) {
+            msg = t.getMessage();
+        }
+        if (msg == null || msg.isBlank()) {
+            return "Unable to index policy vectors in Qdrant. Check Gemini embedding key and Qdrant collection dimensions.";
+        }
+        return msg.length() > 240 ? msg.substring(0, 240) + "..." : msg;
     }
 
     private static void addPolicyFileChunks(String filename,

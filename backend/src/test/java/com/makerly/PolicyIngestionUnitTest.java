@@ -2,6 +2,7 @@ package com.makerly;
 
 import com.makerly.config.AppProperties;
 import com.makerly.dto.chat.PolicyIngestResponse;
+import com.makerly.exception.BadRequestException;
 import com.makerly.service.chat.QdrantPolicyVectorGateway;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -11,6 +12,9 @@ import org.springframework.ai.vectorstore.VectorStore;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
@@ -46,5 +50,24 @@ class PolicyIngestionUnitTest {
             assertThat(doc.getMetadata()).containsEntry("draft", true);
             assertThat(doc.getText()).isNotBlank();
         });
+    }
+
+    @Test
+    void returnsClearErrorMessageWhenVectorStoreUpsertFails() {
+        VectorStore vectorStore = mock(VectorStore.class);
+        doThrow(new RuntimeException("INVALID_ARGUMENT: Vector dimension error: expected dim: 3072, got 768"))
+                .when(vectorStore).add(anyList());
+        AppProperties props = new AppProperties(
+                null, null, null, null, null, null, null,
+                new AppProperties.Ai("test-key", 0.65),
+                new AppProperties.Policies("../docs/policies"),
+                null
+        );
+
+        QdrantPolicyVectorGateway gateway = new QdrantPolicyVectorGateway(vectorStore, props);
+        assertThatThrownBy(gateway::ingestPolicies)
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("Policy ingestion failed:")
+                .hasMessageContaining("3072");
     }
 }
