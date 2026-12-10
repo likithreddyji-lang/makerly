@@ -23,7 +23,7 @@ class MissingConfigUnitTest {
                 null,
                 new AppProperties.Cloudinary("", "", ""),
                 new AppProperties.Razorpay("", "", ""),
-                new AppProperties.Mail("no-reply@makerly.in"),
+                new AppProperties.Mail("no-reply@makerly.in", false),
                 new AppProperties.Support("support@makerly.in", "+91-80000-00000"),
                 new AppProperties.Ai("", 0.65),
                 new AppProperties.Policies("../docs/policies"),

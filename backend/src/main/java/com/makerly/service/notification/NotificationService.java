@@ -17,6 +17,8 @@ import java.util.List;
 @Service
 public class NotificationService {
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(NotificationService.class);
+
     private final List<NotificationSender> senders;
     private final NotificationRepository notificationRepo;
     private final UserRepository userRepo;
@@ -77,8 +79,22 @@ public class NotificationService {
             return;
         }
         for (NotificationSender sender : senders) {
-            if (sender.isEnabled()) {
+            if (!sender.isEnabled()) {
+                if (sender.channel() == NotificationChannel.EMAIL) {
+                    log.info("Email delivery disabled (MAIL_ENABLED=false); skipping email for user {} [{}]",
+                            user.getId(), title);
+                }
+                continue;
+            }
+            if (sender.channel() == NotificationChannel.IN_APP) {
                 sender.send(user, title, message, refType, refId);
+            } else {
+                try {
+                    sender.send(user, title, message, refType, refId);
+                } catch (Exception e) {
+                    log.warn("Notification dispatch failed on channel {} for user {}: {}",
+                            sender.channel(), user.getId(), e.getMessage());
+                }
             }
         }
     }

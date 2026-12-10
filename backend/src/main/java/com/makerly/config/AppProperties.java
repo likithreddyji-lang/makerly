@@ -30,7 +30,7 @@ public record AppProperties(
 
     public record Razorpay(String keyId, String keySecret, String webhookSecret) {}
 
-    public record Mail(String from) {}
+    public record Mail(String from, boolean enabled) {}
 
     public record Support(String email, String phone) {}
 

@@ -79,11 +79,15 @@ Production reads policy embeddings from `backend/src/main/resources/vector-store
 | `RAZORPAY_KEY_ID` | `<rzp_test_or_live_key_id>` | Razorpay Dashboard -> API Keys |
 | `RAZORPAY_KEY_SECRET` | `<razorpay-key-secret>` | Razorpay Dashboard -> API Keys |
 | `RAZORPAY_WEBHOOK_SECRET` | `<razorpay-webhook-secret>` | Razorpay Dashboard -> Webhooks |
-| `MAIL_HOST` | `<smtp-host>` | Your SMTP provider (e.g., Resend / Brevo / Gmail SMTP) |
-| `MAIL_PORT` | `587` | Your SMTP provider TLS port |
-| `MAIL_USERNAME` | `<smtp-username>` | Your SMTP provider |
-| `MAIL_PASSWORD` | `<smtp-password>` | Your SMTP provider |
-| `MAIL_FROM` | `<sender-email>` | Your verified sender address |
+| `MAIL_ENABLED` | `false` *(Optional — default `false` in `prod`)* | Leave `false` unless configuring real SMTP; when `false`, only in-app notifications are created |
+| `MAIL_HOST` | `<smtp-host>` *(Optional)* | Your SMTP provider (e.g., Resend / Brevo / Gmail SMTP) — only needed if `MAIL_ENABLED=true` |
+| `MAIL_PORT` | `587` *(Optional)* | Your SMTP provider TLS port — only needed if `MAIL_ENABLED=true` |
+| `MAIL_USERNAME` | `<smtp-username>` *(Optional)* | Your SMTP provider username — only needed if `MAIL_ENABLED=true` |
+| `MAIL_PASSWORD` | `<smtp-password>` *(Optional)* | Your SMTP provider password/API key — only needed if `MAIL_ENABLED=true` |
+| `MAIL_FROM` | `<sender-email>` *(Optional)* | Your verified sender address (defaults to `no-reply@makerly.in`) |
+| `MAIL_STARTTLS` | `true` *(Optional — default `true` in `prod`)* | Enables STARTTLS encryption (`587`) when `MAIL_ENABLED=true` |
+| `MAIL_SMTP_AUTH` | `true` *(Optional — default `true` in `prod`)* | Enables SMTP authentication when `MAIL_ENABLED=true` |
+| `MAIL_SMTP_TIMEOUT_MS` | `5000` *(Optional — default `5000` ms)* | Short connect/read/write SMTP timeout (5 seconds) |
 | `SUPPORT_EMAIL` | `<support-email>` | Your Makerly support email |
 | `SUPPORT_PHONE` | `<support-phone>` | Your Makerly support phone number |
 

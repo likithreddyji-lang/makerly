@@ -1,30 +1,28 @@
 package com.makerly.service.notification;
 
 import com.makerly.config.AppProperties;
-import com.makerly.entity.*;
-import com.makerly.repository.NotificationRepository;
+import com.makerly.entity.NotificationChannel;
+import com.makerly.entity.User;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+/**
+ * Email notification channel backed by AsyncEmailDispatcher and controlled by MAIL_ENABLED.
+ */
 @Component
 public class EmailNotificationSender implements NotificationSender {
 
     private static final Logger log = LoggerFactory.getLogger(EmailNotificationSender.class);
 
-    private final NotificationRepository notificationRepo;
     private final AppProperties properties;
-    private final JavaMailSender mailSender;
+    private final AsyncEmailDispatcher asyncEmailDispatcher;
 
-    public EmailNotificationSender(NotificationRepository notificationRepo,
-                                   AppProperties properties,
-                                   @Autowired(required = false) JavaMailSender mailSender) {
-        this.notificationRepo = notificationRepo;
+    public EmailNotificationSender(AppProperties properties, AsyncEmailDispatcher asyncEmailDispatcher) {
         this.properties = properties;
-        this.mailSender = mailSender;
+        this.asyncEmailDispatcher = asyncEmailDispatcher;
     }
 
     @Override
@@ -34,40 +32,28 @@ public class EmailNotificationSender implements NotificationSender {
 
     @Override
     public boolean isEnabled() {
-        return true;
+        return properties.mail() == null || properties.mail().enabled();
     }
 
     @Override
     public void send(User user, String title, String message, String referenceType, Long referenceId) {
-        Notification n = new Notification();
-        n.setUser(user);
-        n.setChannel(NotificationChannel.EMAIL);
-        n.setTitle(title);
-        n.setMessage(message);
-        n.setRead(true);
-        n.setReferenceType(referenceType);
-        n.setReferenceId(referenceId);
-
-        if (mailSender == null) {
-            n.setStatus(NotificationStatus.FAILED);
-            notificationRepo.save(n);
+        if (!isEnabled()) {
+            log.info("Email delivery disabled (MAIL_ENABLED=false); skipping email for user {} [{}]",
+                    user.getId(), title);
             return;
         }
 
-        try {
-            SimpleMailMessage mail = new SimpleMailMessage();
-            String from = properties.mail() != null && properties.mail().from() != null
-                    ? properties.mail().from() : "no-reply@makerly.in";
-            mail.setFrom(from);
-            mail.setTo(user.getEmail());
-            mail.setSubject("Makerly: " + title);
-            mail.setText(message);
-            mailSender.send(mail);
-            n.setStatus(NotificationStatus.SENT);
-        } catch (Exception e) {
-            log.warn("Email delivery failed for user {}: {}", user.getId(), e.getMessage());
-            n.setStatus(NotificationStatus.FAILED);
+        Long userId = user.getId();
+        String email = user.getEmail();
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    asyncEmailDispatcher.sendEmailAsync(userId, email, title, message, referenceType, referenceId);
+                }
+            });
+        } else {
+            asyncEmailDispatcher.sendEmailAsync(userId, email, title, message, referenceType, referenceId);
         }
-        notificationRepo.save(n);
     }
 }

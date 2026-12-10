@@ -68,9 +68,17 @@ class NotificationIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unreadCount").value(0));
 
-        // Ensure EMAIL channel attempts were also logged alongside IN_APP (never WHATSAPP)
-        List<Notification> emailLogs = notificationRepository
-                .findByUserIdAndChannelOrderByCreatedAtDesc(user.getId(), NotificationChannel.EMAIL);
+        // Ensure async EMAIL channel attempts were also logged alongside IN_APP (never WHATSAPP)
+        long deadline = System.currentTimeMillis() + 5_000;
+        List<Notification> emailLogs = List.of();
+        while (System.currentTimeMillis() < deadline) {
+            emailLogs = notificationRepository
+                    .findByUserIdAndChannelOrderByCreatedAtDesc(user.getId(), NotificationChannel.EMAIL);
+            if (emailLogs.size() >= 2) {
+                break;
+            }
+            Thread.sleep(50);
+        }
         assertThat(emailLogs).hasSize(2);
     }
 }

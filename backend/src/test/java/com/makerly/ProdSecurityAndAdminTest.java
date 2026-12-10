@@ -8,6 +8,7 @@ import com.makerly.repository.UserRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.DefaultApplicationArguments;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -94,8 +95,24 @@ class ProdSecurityAndAdminTest {
         @Autowired
         private ObjectMapper objectMapper;
 
+        @Value("${makerly.mail.enabled}")
+        private boolean prodMailEnabled;
+
+        @Value("${spring.mail.properties.mail.smtp.connectiontimeout}")
+        private int smtpConnectTimeout;
+
+        @Value("${spring.mail.properties.mail.smtp.timeout}")
+        private int smtpReadTimeout;
+
+        @Value("${spring.mail.properties.mail.smtp.writetimeout}")
+        private int smtpWriteTimeout;
+
         @Test
         void prodDisablesSwaggerExposesOnlyHealthAndRestrictsCors() throws Exception {
+            assertThat(prodMailEnabled).isFalse();
+            assertThat(smtpConnectTimeout).isEqualTo(5000);
+            assertThat(smtpReadTimeout).isEqualTo(5000);
+            assertThat(smtpWriteTimeout).isEqualTo(5000);
             mockMvc.perform(get("/v3/api-docs"))
                     .andExpect(status().isUnauthorized());
 
