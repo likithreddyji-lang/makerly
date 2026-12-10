@@ -1,6 +1,8 @@
 # Makerly Production Deployment Checklist
 
-Follow these steps **in order**. Never paste real secrets into Git or documentation files — enter secrets only inside the hosting dashboards (Aiven, Qdrant Cloud, Render, and Vercel).
+Follow these steps **in order**. Never paste real secrets into Git or documentation files — enter secrets only inside the hosting dashboards (Aiven, Render, and Vercel).
+
+> **Important (`prod` Vector Store):** Production does **not** use Qdrant. In the `prod` profile, the backend loads pre-embedded policy chunks into an in-memory Spring AI `SimpleVectorStore` from `backend/src/main/resources/vector-store.json` (so startup makes zero embedding API calls). **Every time you change any file in `docs/policies/`, regenerate `backend/src/main/resources/vector-store.json` locally before deploying**, commit it, and redeploy Render.
 
 ---
 
@@ -24,16 +26,17 @@ Follow these steps **in order**. Never paste real secrets into Git or documentat
 
 ---
 
-## Step 2: Qdrant Cloud (Vector Store with TLS)
+## Step 2: Prepare Pre-Embedded Policy Store (`vector-store.json`)
 
-1. Sign in to Qdrant Cloud and create a new cluster (free tier works).
-2. Once **Healthy**, copy the **Cluster URL** (for example `https://abc123.aws.cloud.qdrant.io:6333`).
-3. Strip `https://` and the `:6333` port — Spring AI connects over **gRPC port `6334` with TLS enabled**:
-   - `QDRANT_HOST`: `<cluster-id>.<region>.aws.cloud.qdrant.io` (host only, no `https://`, no `:6333`)
-   - `QDRANT_PORT`: `6334` (Qdrant Cloud gRPC port)
-   - `QDRANT_USE_TLS`: `true`
-   - `QDRANT_API_KEY`: API key created under **Data Access Control / API Keys** in Qdrant Cloud
-   - `QDRANT_COLLECTION`: `makerly_policies`
+Production reads policy embeddings from `backend/src/main/resources/vector-store.json` via `SimpleVectorStore` (no Qdrant server or Qdrant Cloud required).
+
+1. **When to regenerate:** You **must** regenerate `backend/src/main/resources/vector-store.json` locally **every time you edit, add, or remove a policy file in `docs/policies/`**.
+2. Also copy any updated policy markdown files to `backend/src/main/resources/policies/` if deploying outside the full repo root, then run (with `GEMINI_API_KEY` set in `.env` or environment):
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File scripts/generate-vector-store.ps1
+   ```
+3. Commit the updated `backend/src/main/resources/vector-store.json` so Render packages it inside the Docker image.
+   > If `vector-store.json` is missing at `prod` startup, the backend automatically builds the in-memory `SimpleVectorStore` from policy files using `GEMINI_API_KEY` (`gemini-embedding-001`).
 
 ---
 
@@ -44,11 +47,11 @@ Follow these steps **in order**. Never paste real secrets into Git or documentat
    - **Language / Runtime**: `Docker`
    - **Root Directory**: `backend`
    - **Dockerfile Path**: `./Dockerfile` (uses `PORT` automatically via `-Dserver.port=${PORT:-8080}` and sets `SPRING_PROFILES_ACTIVE=prod`)
-3. Add **Environment Variables** in Render:
+3. Add **Environment Variables** in Render (note: **no `QDRANT_*` variables are required in `prod`**):
 
 | Variable Name | Value / Format | Where It Comes From |
 | --- | --- | --- |
-| `SPRING_PROFILES_ACTIVE` | `prod` | Fixed value (disables Swagger, stack traces, and non-health Actuator endpoints; enforces `SameSite=None; Secure` cookies and strong admin password) |
+| `SPRING_PROFILES_ACTIVE` | `prod` | Fixed value (switches vector store to in-memory `SimpleVectorStore`, disables Swagger & non-health Actuator endpoints, hides stack traces, enforces `SameSite=None; Secure` cookies and strong admin password) |
 | `DB_URL` | `jdbc:mysql://<HOST>:<PORT>/<DATABASE>?sslMode=REQUIRED&serverTimezone=UTC` | Step 1 (Aiven MySQL Overview) |
 | `DB_USERNAME` | `<aiven-user>` | Step 1 (Aiven MySQL Overview) |
 | `DB_PASSWORD` | `<aiven-password>` | Step 1 (Aiven MySQL Overview) |
@@ -59,15 +62,10 @@ Follow these steps **in order**. Never paste real secrets into Git or documentat
 | `ADMIN_PASSWORD` | `<strong-password-12-plus-chars>` | Your chosen admin password (must be **>= 12 characters** and **not** `ChangeMeAdmin123!`, otherwise `prod` refuses to start) |
 | `COOKIE_SECURE` | `true` | Fixed for HTTPS cross-site cookies |
 | `CORS_ALLOWED_ORIGINS` | `https://placeholder.vercel.app` | Temporary placeholder; update with real Vercel URL in **Step 5** |
-| `QDRANT_HOST` | `<cluster-host-only>` | Step 2 (Qdrant Cloud Cluster URL host) |
-| `QDRANT_PORT` | `6334` | Fixed gRPC port for Qdrant Cloud |
-| `QDRANT_USE_TLS` | `true` | Fixed (TLS required for Qdrant Cloud) |
-| `QDRANT_API_KEY` | `<qdrant-cloud-api-key>` | Step 2 (Qdrant Cloud API Keys) |
-| `QDRANT_COLLECTION` | `makerly_policies` | Fixed collection name |
 | `GEMINI_API_KEY` | `<your-gemini-api-key>` | Google AI Studio |
 | `GEMINI_CHAT_MODEL` | `gemini-3.5-flash-lite` | Supported Gemini chat model |
-| `GEMINI_EMBEDDING_MODEL` | `gemini-embedding-001` | Supported Gemini embedding model |
-| `GEMINI_EMBEDDING_DIMENSIONS` | `3072` | Matches `gemini-embedding-001` & Qdrant collection |
+| `GEMINI_EMBEDDING_MODEL` | `gemini-embedding-001` | Supported Gemini embedding model (used for search queries & admin rebuilds) |
+| `GEMINI_EMBEDDING_DIMENSIONS` | `3072` | Matches `gemini-embedding-001` & `vector-store.json` |
 | `AI_SIMILARITY_THRESHOLD` | `0.50` | Cosine similarity cutoff for policy RAG |
 | `CLOUDINARY_CLOUD_NAME` | `<cloud-name>` | Cloudinary Dashboard |
 | `CLOUDINARY_API_KEY` | `<cloudinary-api-key>` | Cloudinary Dashboard |
@@ -83,7 +81,7 @@ Follow these steps **in order**. Never paste real secrets into Git or documentat
 | `SUPPORT_EMAIL` | `<support-email>` | Your Makerly support email |
 | `SUPPORT_PHONE` | `<support-phone>` | Your Makerly support phone number |
 
-> Note: Render injects `PORT` automatically at runtime; do not hardcode a different port unless Render asks.
+> Note: Render injects `PORT` automatically at runtime; do not hardcode a different port unless Render asks. `QDRANT_*` variables are **dev-only** and unused in `prod`.
 
 4. Deploy and copy your Render backend URL (for example `https://makerly-backend.onrender.com`). Check `<RENDER_URL>/api/health` returns `{"status":"UP","database":"UP"}`.
 
@@ -115,13 +113,14 @@ Follow these steps **in order**. Never paste real secrets into Git or documentat
 
 ---
 
-## Step 6: Run Chatbot Policy Ingestion in Production
+## Step 6: Run or Verify Chatbot Policy Ingestion in Production
 
-1. Open your Vercel frontend URL in a browser.
-2. Sign in with your `ADMIN_EMAIL` and `ADMIN_PASSWORD` from Step 3.
-3. Open **Admin** -> **Chatbot** tab and click **Run Chatbot Policy Ingestion**.
-4. Confirm it reports indexing **5 policy files** (`5 chunks`) into Qdrant Cloud (`makerly_policies`).
-   - *(Alternatively via API: `POST <RENDER_URL>/api/admin/chatbot/ingest` with header `Authorization: Bearer <adminAccessToken>`.)*
+In `prod`, startup already pre-loaded `vector-store.json` into memory. To verify or rebuild the in-memory `SimpleVectorStore` live at runtime:
+
+1. Open your Vercel frontend URL in a browser and sign in with `ADMIN_EMAIL` / `ADMIN_PASSWORD`.
+2. Open **Admin** -> **Chatbot** tab and click **Run Chatbot Policy Ingestion**.
+3. Confirm it reports rebuilding the in-memory store with **5 policy files** (`5 chunks`).
+   - *(Remember: live in-memory rebuilds stay active until the container restarts. For permanent updates across restarts, regenerate `backend/src/main/resources/vector-store.json` with `scripts/generate-vector-store.ps1` and redeploy.)*
 
 ---
 
@@ -136,4 +135,4 @@ Follow these steps **in order**. Never paste real secrets into Git or documentat
    - Public feed (`GET /api/feed`)
    - Admin login (`POST /api/auth/login` returning token and `makerly_refresh` cookie)
    - Off-topic chatbot refusal (`POST /api/chat` refusing `"What is the capital of France?"`)
-3. Open your Vercel URL in a normal browser tab, sign in, refresh the page (`F5`) to verify cross-site `SameSite=None; Secure` refresh cookie keeps you logged in, and ask the chatbot a policy question (e.g., `"What is the delivery charge?"`) and `"suppourt number"`.
+3. Open your Vercel URL in a normal browser tab, sign in, refresh the page (`F5`) to verify cross-site `SameSite=None; Secure` refresh cookie keeps you logged in, and test the chatbot with `"What is your return policy?"`, `"How do I become a seller?"`, and `"What is the capital of France?"`.

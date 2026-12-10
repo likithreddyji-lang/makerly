@@ -8,6 +8,9 @@ server:
 spring:
   jpa:
     show-sql: false
+  autoconfigure:
+    exclude:
+      - org.springframework.ai.vectorstore.qdrant.autoconfigure.QdrantVectorStoreAutoConfiguration
   mail:
     properties:
       mail:

@@ -82,3 +82,14 @@
   - Created Windows PowerShell smoke test script taking `-BackendUrl` and printing `[PASS]` / `[FAIL]` for health check, public feed, admin login, and chatbot off-topic refusal.
 - **Stage 6 — Verification & Local Commit (Done):**
   - Re-ran Maven test suite (`ProdSecurityAndAdminTest` including `SameSite=None; Secure` prod cookie verification) and committed locally without pushing.
+
+---
+
+## Production Vector Store Switch (`SimpleVectorStore` in `prod`, Qdrant in `dev`) (Done)
+- **Done:**
+  - Switched `prod` profile off Qdrant (`QdrantVectorStoreAutoConfiguration` excluded in `backend/src/main/resources/application-prod.yml`) and wired `ProdVectorStoreConfig` + `ClearableSimpleVectorStore` (in-memory Spring AI `SimpleVectorStore`).
+  - Shared `PolicyDocumentLoader` across `QdrantPolicyVectorGateway`, `ProdVectorStoreConfig`, and `PolicyVectorStoreGenerator`.
+  - Pre-generated `backend/src/main/resources/vector-store.json` (`5` files, `5` chunks, `gemini-embedding-001`, `3072` dims) via `scripts/generate-vector-store.ps1` so `prod` startup loads vectors with zero embedding API calls (and falls back to building from `docs/policies` if missing).
+  - Kept admin ingestion (`POST /api/admin/chatbot/ingest`) working in both profiles (`ClearableSimpleVectorStore.clearAll()` + re-add in `prod`; Qdrant upsert in `dev`).
+  - Updated `docs/DEPLOY.md` and `.env.example` to remove Qdrant from required `prod` settings and document when to regenerate `vector-store.json`.
+  - Added `ProdVectorStoreTest` and verified all backend tests and live `prod`-mode chatbot responses (`What is your return policy?`, `How do I become a seller?`, and `What is the capital of France?`).

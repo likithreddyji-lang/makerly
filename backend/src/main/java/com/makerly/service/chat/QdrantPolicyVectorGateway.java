@@ -10,19 +10,13 @@ import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.core.io.Resource;
-import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.stereotype.Service;
 
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.*;
-import java.util.stream.Stream;
+import java.util.List;
 
 /**
- * Qdrant-backed policy RAG storage and retrieval. Only ingests static Makerly policy files (zero PII).
+ * Policy RAG storage and retrieval backed by Qdrant in dev or SimpleVectorStore in prod.
+ * Only indexes static Makerly policy files (zero PII).
  */
 @Service
 public class QdrantPolicyVectorGateway implements PolicyVectorGateway {
@@ -76,58 +70,19 @@ public class QdrantPolicyVectorGateway implements PolicyVectorGateway {
     @Override
     public PolicyIngestResponse ingestPolicies() {
         ensureConfigured();
-        String dirStr = properties.policies() != null && properties.policies().dir() != null
-                ? properties.policies().dir() : "../docs/policies";
-        Path policyDir = Path.of(dirStr).toAbsolutePath().normalize();
-
-        List<Document> documents = new ArrayList<>();
-        List<String> fileNames = new ArrayList<>();
-
-        if (Files.isDirectory(policyDir)) {
-            List<Path> files;
-            try (Stream<Path> stream = Files.list(policyDir)) {
-                files = stream
-                        .filter(Files::isRegularFile)
-                        .filter(p -> p.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".md"))
-                        .sorted()
-                        .toList();
-            } catch (IOException e) {
-                throw new BadRequestException("Failed to read policies directory.");
-            }
-            for (Path file : files) {
-                String filename = file.getFileName().toString();
-                try {
-                    addPolicyFileChunks(filename, Files.readString(file, StandardCharsets.UTF_8), documents, fileNames);
-                } catch (IOException e) {
-                    throw new BadRequestException("Failed to read policy file: " + filename);
-                }
-            }
-        } else {
-            try {
-                Resource[] resources = new PathMatchingResourcePatternResolver()
-                        .getResources("classpath:policies/*.md");
-                Arrays.sort(resources, Comparator.comparing(r -> Objects.toString(r.getFilename(), "")));
-                for (Resource res : resources) {
-                    String filename = res.getFilename() != null ? res.getFilename() : "policy.md";
-                    String content = new String(res.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-                    addPolicyFileChunks(filename, content, documents, fileNames);
-                }
-            } catch (IOException e) {
-                throw new BadRequestException("Policies directory not found and classpath policies failed to load.");
-            }
-        }
-
-        if (fileNames.isEmpty()) {
-            throw new BadRequestException("No policy markdown files found in " + policyDir);
-        }
+        String dirStr = properties.policies() != null ? properties.policies().dir() : "../docs/policies";
+        PolicyDocumentLoader.LoadedPolicies loaded = PolicyDocumentLoader.loadPolicies(dirStr);
 
         try {
-            vectorStore.add(documents);
+            if (vectorStore instanceof ClearableSimpleVectorStore simpleStore) {
+                simpleStore.clearAll();
+            }
+            vectorStore.add(loaded.documents());
         } catch (Exception e) {
-            log.error("Policy vector ingestion into Qdrant failed: {}", e.getMessage(), e);
+            log.error("Policy vector ingestion failed: {}", e.getMessage(), e);
             throw new BadRequestException("Policy ingestion failed: " + extractSafeReason(e));
         }
-        return new PolicyIngestResponse(fileNames.size(), documents.size(), fileNames);
+        return new PolicyIngestResponse(loaded.fileNames().size(), loaded.documents().size(), loaded.fileNames());
     }
 
     private static String extractSafeReason(Throwable t) {
@@ -140,26 +95,9 @@ public class QdrantPolicyVectorGateway implements PolicyVectorGateway {
             msg = t.getMessage();
         }
         if (msg == null || msg.isBlank()) {
-            return "Unable to index policy vectors in Qdrant. Check Gemini embedding key and Qdrant collection dimensions.";
+            return "Unable to index policy vectors. Check Gemini embedding key and vector store configuration.";
         }
         return msg.length() > 240 ? msg.substring(0, 240) + "..." : msg;
-    }
-
-    private static void addPolicyFileChunks(String filename,
-                                            String content,
-                                            List<Document> documents,
-                                            List<String> fileNames) {
-        fileNames.add(filename);
-        List<String> chunks = chunkMarkdown(content);
-        for (int i = 0; i < chunks.size(); i++) {
-            String deterministicId = UUID.nameUUIDFromBytes((filename + "#" + i).getBytes(StandardCharsets.UTF_8)).toString();
-            Map<String, Object> metadata = Map.of(
-                    "source", filename,
-                    "chunkIndex", i,
-                    "draft", true
-            );
-            documents.add(new Document(deterministicId, chunks.get(i), metadata));
-        }
     }
 
     private void ensureConfigured() {
@@ -168,31 +106,7 @@ public class QdrantPolicyVectorGateway implements PolicyVectorGateway {
             throw new ConfigurationException("Gemini API key is missing. Set GEMINI_API_KEY in environment.");
         }
         if (vectorStore == null) {
-            throw new ConfigurationException("Qdrant VectorStore is not configured. Check QDRANT_HOST and QDRANT_PORT.");
+            throw new ConfigurationException("VectorStore is not configured. Check vector store configuration and GEMINI_API_KEY.");
         }
-    }
-
-    private static List<String> chunkMarkdown(String content) {
-        String[] sections = content.split("(?m)^(?=## )");
-        List<String> result = new ArrayList<>();
-        StringBuilder current = new StringBuilder();
-        for (String section : sections) {
-            String trimmed = section.trim();
-            if (trimmed.isEmpty()) {
-                continue;
-            }
-            if (current.length() + trimmed.length() > 900 && !current.isEmpty()) {
-                result.add(current.toString().trim());
-                current.setLength(0);
-            }
-            if (!current.isEmpty()) {
-                current.append("\n\n");
-            }
-            current.append(trimmed);
-        }
-        if (!current.isEmpty()) {
-            result.add(current.toString().trim());
-        }
-        return result;
     }
 }

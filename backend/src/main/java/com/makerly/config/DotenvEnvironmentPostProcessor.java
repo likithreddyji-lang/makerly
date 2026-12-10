@@ -27,12 +27,7 @@ public class DotenvEnvironmentPostProcessor implements EnvironmentPostProcessor 
         if (environment.acceptsProfiles(Profiles.of("test"))) {
             return;
         }
-        Path envFile = findEnvFile();
-        if (envFile == null) {
-            return;
-        }
-
-        Map<String, Object> loaded = parseEnvFile(envFile);
+        Map<String, Object> loaded = loadFirstEnvMap();
         if (loaded.isEmpty()) {
             return;
         }
@@ -43,6 +38,14 @@ public class DotenvEnvironmentPostProcessor implements EnvironmentPostProcessor 
         } else {
             environment.getPropertySources().addFirst(source);
         }
+    }
+
+    public static Map<String, Object> loadFirstEnvMap() {
+        Path envFile = findEnvFile();
+        if (envFile == null) {
+            return Map.of();
+        }
+        return parseEnvFile(envFile);
     }
 
     private static Path findEnvFile() {
