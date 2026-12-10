@@ -1,37 +1,41 @@
 # Makerly Production Deployment Checklist
 
-Follow these steps **in order**. Never paste real secrets into Git or documentation files — enter secrets only inside the hosting dashboards (Aiven, Render, and Vercel).
+Follow these steps **in order**. Never paste real secrets into Git or documentation files — enter secrets only inside the hosting dashboards (TiDB Cloud, Render, and Vercel).
 
 > **Important (`prod` Vector Store):** Production does **not** use Qdrant. In the `prod` profile, the backend loads pre-embedded policy chunks into an in-memory Spring AI `SimpleVectorStore` from `backend/src/main/resources/vector-store.json` (so startup makes zero embedding API calls). **Every time you change any file in `docs/policies/`, regenerate `backend/src/main/resources/vector-store.json` locally before deploying**, commit it, and redeploy Render.
 
 ---
 
-## Step 1: Aiven MySQL (Hosted Database with SSL)
+## Step 1: TiDB Cloud Starter (Hosted MySQL-Compatible Database with TLS)
 
-1. Sign in to Aiven Console and create a new **MySQL 8** service (choose a free/hobby plan and region close to your Render region).
-2. Wait until the service status is **Running**, then open the service **Overview** tab and copy the connection details.
-3. Exact JDBC URL format required by Spring Boot (`mysql-connector-j`):
-   ```text
-   jdbc:mysql://<HOST>:<PORT>/<DATABASE>?sslMode=REQUIRED&serverTimezone=UTC
+1. Sign in to [TiDB Cloud](https://tidbcloud.com/) and create a **TiDB Cloud Starter** cluster (free tier) in a region near your Render region.
+2. Create a database (for example `makerly`, or use the default `test` schema) in the TiDB Cloud SQL Editor or cluster console:
+   ```sql
+   CREATE DATABASE IF NOT EXISTS makerly;
    ```
-   Example pattern (replace placeholders with your Aiven values; Aiven's default database is usually `defaultdb`):
+3. Open **Connect** in your TiDB Cloud cluster and choose **Java / JDBC** (or copy your host, user, and generated password).
+4. Exact JDBC URL format (TLS is required on port `4000`):
    ```text
-   jdbc:mysql://mysql-xxxx.aivencloud.com:12345/defaultdb?sslMode=REQUIRED&serverTimezone=UTC
+   jdbc:mysql://<HOST>:4000/<DATABASE>?sslMode=VERIFY_IDENTITY
    ```
-   > Why `sslMode=REQUIRED`? It enforces TLS encryption with Aiven MySQL without failing if the container's default truststore does not include Aiven's custom CA bundle.
-4. Save these values for Step 3:
-   - `DB_URL`: `jdbc:mysql://<AIVEN_HOST>:<AIVEN_PORT>/<AIVEN_DATABASE>?sslMode=REQUIRED&serverTimezone=UTC` (from Aiven Overview)
-   - `DB_USERNAME`: Aiven `User` (usually `avnadmin`)
-   - `DB_PASSWORD`: Aiven `Password`
+   Example pattern:
+   ```text
+   jdbc:mysql://gateway01.ap-southeast-1.prod.aws.tidbcloud.com:4000/makerly?sslMode=VERIFY_IDENTITY
+   ```
+   > Tip: If Flyway fails on first startup complaining about `GET_LOCK` / `RELEASE_LOCK` noop functions on your TiDB cluster, append `&sessionVariables=tidb_enable_noop_functions=1` to `DB_URL`.
+5. Save these values for Step 3:
+   - `DB_URL`: `jdbc:mysql://<TIDB_HOST>:4000/<DATABASE>?sslMode=VERIFY_IDENTITY`
+   - `DB_USERNAME`: TiDB username formatted like `<prefix>.root` (for example `2aEp24xxxx.root`)
+   - `DB_PASSWORD`: Generated TiDB Cloud password
 
 ---
 
 ## Step 2: Prepare Pre-Embedded Policy Store (`vector-store.json`)
 
-Production reads policy embeddings from `backend/src/main/resources/vector-store.json` via `SimpleVectorStore` (no Qdrant server or Qdrant Cloud required).
+Production reads policy embeddings from `backend/src/main/resources/vector-store.json` via `SimpleVectorStore` (no Qdrant server required).
 
 1. **When to regenerate:** You **must** regenerate `backend/src/main/resources/vector-store.json` locally **every time you edit, add, or remove a policy file in `docs/policies/`**.
-2. Also copy any updated policy markdown files to `backend/src/main/resources/policies/` if deploying outside the full repo root, then run (with `GEMINI_API_KEY` set in `.env` or environment):
+2. Also copy any updated policy markdown files to `backend/src/main/resources/policies/`, then run locally (with `GEMINI_API_KEY` set in `.env` or environment):
    ```powershell
    powershell -ExecutionPolicy Bypass -File scripts/generate-vector-store.ps1
    ```
@@ -46,15 +50,17 @@ Production reads policy embeddings from `backend/src/main/resources/vector-store
 2. Configure the service:
    - **Language / Runtime**: `Docker`
    - **Root Directory**: `backend`
-   - **Dockerfile Path**: `./Dockerfile` (uses `PORT` automatically via `-Dserver.port=${PORT:-8080}` and sets `SPRING_PROFILES_ACTIVE=prod`)
+   - **Dockerfile Path**: `./Dockerfile`
+     - Sets `SPRING_PROFILES_ACTIVE=prod` and `JAVA_OPTS="-Xms128m -Xmx256m -XX:+UseSerialGC -Xss512k"` tuned for a 512 MB free instance.
+     - Exposes `PORT` (`8080` default) and runs `java $JAVA_OPTS -Dserver.port=${PORT:-8080} -jar /app/app.jar`. Render injects `PORT` (typically `10000`) automatically—you do not need to set `PORT` manually unless Render asks (if it does, set `PORT=10000` or `8080` to match Render's port check).
 3. Add **Environment Variables** in Render (note: **no `QDRANT_*` variables are required in `prod`**):
 
 | Variable Name | Value / Format | Where It Comes From |
 | --- | --- | --- |
-| `SPRING_PROFILES_ACTIVE` | `prod` | Fixed value (switches vector store to in-memory `SimpleVectorStore`, disables Swagger & non-health Actuator endpoints, hides stack traces, enforces `SameSite=None; Secure` cookies and strong admin password) |
-| `DB_URL` | `jdbc:mysql://<HOST>:<PORT>/<DATABASE>?sslMode=REQUIRED&serverTimezone=UTC` | Step 1 (Aiven MySQL Overview) |
-| `DB_USERNAME` | `<aiven-user>` | Step 1 (Aiven MySQL Overview) |
-| `DB_PASSWORD` | `<aiven-password>` | Step 1 (Aiven MySQL Overview) |
+| `SPRING_PROFILES_ACTIVE` | `prod` | Fixed value (uses in-memory `SimpleVectorStore`, disables Swagger & non-health Actuator endpoints, hides stack traces, enforces `SameSite=None; Secure` cookies and strong admin password) |
+| `DB_URL` | `jdbc:mysql://<HOST>:4000/<DATABASE>?sslMode=VERIFY_IDENTITY` | Step 1 (TiDB Cloud Connect panel) |
+| `DB_USERNAME` | `<prefix>.root` | Step 1 (TiDB Cloud Connect panel) |
+| `DB_PASSWORD` | `<tidb-password>` | Step 1 (TiDB Cloud Connect panel) |
 | `JWT_SECRET` | Random 64-char hex/string secret | Generate locally (e.g. OpenSSL / PowerShell random hex) |
 | `JWT_ACCESS_EXPIRATION_MS` | `900000` | Fixed (15 minutes) |
 | `JWT_REFRESH_EXPIRATION_MS` | `604800000` | Fixed (7 days) |
@@ -80,8 +86,6 @@ Production reads policy embeddings from `backend/src/main/resources/vector-store
 | `MAIL_FROM` | `<sender-email>` | Your verified sender address |
 | `SUPPORT_EMAIL` | `<support-email>` | Your Makerly support email |
 | `SUPPORT_PHONE` | `<support-phone>` | Your Makerly support phone number |
-
-> Note: Render injects `PORT` automatically at runtime; do not hardcode a different port unless Render asks. `QDRANT_*` variables are **dev-only** and unused in `prod`.
 
 4. Deploy and copy your Render backend URL (for example `https://makerly-backend.onrender.com`). Check `<RENDER_URL>/api/health` returns `{"status":"UP","database":"UP"}`.
 
@@ -109,7 +113,7 @@ Production reads policy embeddings from `backend/src/main/resources/vector-store
 1. Open your Render backend service -> **Environment**.
 2. Set `CORS_ALLOWED_ORIGINS` to your exact Vercel URL from Step 4 (no trailing slash):
    - `CORS_ALLOWED_ORIGINS`: `https://makerly-web.vercel.app` (from Step 4 Vercel dashboard)
-3. Click **Save Changes** and trigger **Manual Deploy -> Deploy latest commit** (or allow Render's auto-redeploy on env change) so the backend picks up the exact frontend origin.
+3. Click **Save Changes** and trigger **Manual Deploy -> Deploy latest commit** so the backend picks up the exact frontend origin.
 
 ---
 
@@ -126,7 +130,7 @@ In `prod`, startup already pre-loaded `vector-store.json` into memory. To verify
 
 ## Step 7: Test Production Deployment
 
-1. Run the automated smoke test from PowerShell on Windows (pass your Render URL and admin credentials when prompted or via `$env:ADMIN_EMAIL` / `$env:ADMIN_PASSWORD`):
+1. Run the automated smoke test from PowerShell on Windows:
    ```powershell
    powershell -ExecutionPolicy Bypass -File scripts/smoke-test.ps1 -BackendUrl "https://makerly-backend.onrender.com"
    ```

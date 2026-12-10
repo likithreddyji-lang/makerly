@@ -93,3 +93,11 @@
   - Kept admin ingestion (`POST /api/admin/chatbot/ingest`) working in both profiles (`ClearableSimpleVectorStore.clearAll()` + re-add in `prod`; Qdrant upsert in `dev`).
   - Updated `docs/DEPLOY.md` and `.env.example` to remove Qdrant from required `prod` settings and document when to regenerate `vector-store.json`.
   - Added `ProdVectorStoreTest` and verified all backend tests and live `prod`-mode chatbot responses (`What is your return policy?`, `How do I become a seller?`, and `What is the capital of France?`).
+
+---
+
+## TiDB Cloud Starter & 512 MB Container Tuning (Done)
+- **Done:**
+  - Updated `docs/DEPLOY.md`, `.env.example`, and `application-prod.yml` for **TiDB Cloud Starter** (`jdbc:mysql://<host>:4000/<database>?sslMode=VERIFY_IDENTITY`, `<prefix>.root` username, HikariCP pool sizing & `max-lifetime: 240000`).
+  - Audited `V1__init_schema.sql`, `V2__seed_categories.sql`, and `ProductRepository.findLiveForFeed` (confirmed no `FULLTEXT`/`MATCH ... AGAINST` usage; noted Flyway `GET_LOCK` advisory-lock behavior on TiDB).
+  - Updated `backend/Dockerfile` with 512 MB JVM flags (`JAVA_OPTS="-Xms128m -Xmx256m -XX:+UseSerialGC -Xss512k"`), `-Dserver.port=${PORT:-8080}`, and `dependency:resolve` for faster Render builds.

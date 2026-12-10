@@ -5,7 +5,7 @@ WORKDIR /app
 
 COPY mvnw pom.xml ./
 COPY .mvn .mvn
-RUN chmod +x mvnw && ./mvnw -B dependency:go-offline
+RUN chmod +x mvnw && ./mvnw -B dependency:resolve
 
 COPY src src
 RUN ./mvnw -B package -DskipTests
@@ -20,7 +20,8 @@ RUN chown 1001:0 app.jar
 USER 1001
 
 ENV SPRING_PROFILES_ACTIVE=prod
+ENV JAVA_OPTS="-Xms128m -Xmx256m -XX:+UseSerialGC -Xss512k"
 ENV PORT=8080
 EXPOSE 8080
 
-ENTRYPOINT ["sh", "-c", "exec java -Dserver.port=${PORT:-8080} -jar /app/app.jar"]
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -Dserver.port=${PORT:-8080} -jar /app/app.jar"]
