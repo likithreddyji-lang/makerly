@@ -101,3 +101,4 @@
   - Updated `docs/DEPLOY.md`, `.env.example`, and `application-prod.yml` for **TiDB Cloud Starter** (`jdbc:mysql://<host>:4000/<database>?sslMode=VERIFY_IDENTITY`, `<prefix>.root` username, HikariCP pool sizing & `max-lifetime: 240000`).
   - Audited `V1__init_schema.sql`, `V2__seed_categories.sql`, and `ProductRepository.findLiveForFeed` (confirmed no `FULLTEXT`/`MATCH ... AGAINST` usage; noted Flyway `GET_LOCK` advisory-lock behavior on TiDB).
   - Updated `backend/Dockerfile` with 512 MB JVM flags (`JAVA_OPTS="-Xms128m -Xmx256m -XX:+UseSerialGC -Xss512k"`), `-Dserver.port=${PORT:-8080}`, and `dependency:resolve` for faster Render builds.
+  - Fixed `DotenvEnvironmentPostProcessor` priority (`addAfter("systemEnvironment", ...)`) so real OS/PowerShell environment variables win over `.env`, verified by `DotenvPriorityUnitTest`, and created `scripts/run-against-tidb.ps1` for interactive local testing against TiDB Cloud Starter.

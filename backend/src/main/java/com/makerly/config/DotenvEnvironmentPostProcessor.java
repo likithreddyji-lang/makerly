@@ -33,10 +33,12 @@ public class DotenvEnvironmentPostProcessor implements EnvironmentPostProcessor 
         }
 
         MapPropertySource source = new MapPropertySource(PROPERTY_SOURCE_NAME, loaded);
-        if (environment.getPropertySources().contains("systemProperties")) {
+        if (environment.getPropertySources().contains("systemEnvironment")) {
+            environment.getPropertySources().addAfter("systemEnvironment", source);
+        } else if (environment.getPropertySources().contains("systemProperties")) {
             environment.getPropertySources().addAfter("systemProperties", source);
         } else {
-            environment.getPropertySources().addFirst(source);
+            environment.getPropertySources().addLast(source);
         }
     }
 
