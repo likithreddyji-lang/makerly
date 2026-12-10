@@ -64,3 +64,21 @@
   - Built `SellerProductForm` (add & edit product, category-driven return-rule constraints, Cloudinary signed upload with 5-photo / 5 MB / JPG-PNG-WEBP checks, friendly missing-key fallback + URL input).
   - Built `MakerStoryEditor` (`/api/sellers/me/story`).
   - Verified `npm run build` and `npm run lint` pass with 0 warnings/errors.
+
+---
+
+## Production Deployment Prep (Stages 1–6)
+- **Stage 1 — Docker & `prod` Profile Hardening (Done):**
+  - Verified `backend/Dockerfile` (`eclipse-temurin:21`, reads `${PORT:-8080}`, `SPRING_PROFILES_ACTIVE=prod`) builds cleanly with `docker build`.
+  - Confirmed `application.yml` & `application-prod.yml` read all settings from env vars, disable Swagger UI & `/v3/api-docs`, expose only `/actuator/health` (`show-details: never`), and never return stack traces.
+- **Stage 2 — Hosted SSL MySQL & Qdrant Cloud (Done):**
+  - Documented Aiven SSL JDBC URL format (`jdbc:mysql://<HOST>:<PORT>/<DATABASE>?sslMode=REQUIRED&serverTimezone=UTC`) and Qdrant Cloud TLS gRPC config (`QDRANT_HOST`, `QDRANT_PORT=6334`, `QDRANT_USE_TLS=true`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`) in `.env.example` and verified `QdrantVectorStoreAutoConfiguration` wiring.
+- **Stage 3 — Cross-Site Auth Cookies, Strict CORS & Vercel Routing (Done):**
+  - Enforced `makerly.cookie.secure: true` (`SameSite=None; Secure; HttpOnly`) in `application-prod.yml` and strict `CORS_ALLOWED_ORIGINS` with credentials in `SecurityConfig.java`.
+  - Verified `frontend/src/api/client.ts` reads `VITE_API_URL` and `frontend/vercel.json` rewrites SPA routes to `/index.html`.
+- **Stage 4 — `docs/DEPLOY.md` Checklist (Done):**
+  - Created step-by-step beginner guide covering Aiven MySQL, Qdrant Cloud, Render Docker backend, Vercel frontend, updating Render CORS with the Vercel URL + redeploying, running policy ingestion, and testing (with zero real secrets).
+- **Stage 5 — `scripts/smoke-test.ps1` (Done):**
+  - Created Windows PowerShell smoke test script taking `-BackendUrl` and printing `[PASS]` / `[FAIL]` for health check, public feed, admin login, and chatbot off-topic refusal.
+- **Stage 6 — Verification & Local Commit (Done):**
+  - Re-ran Maven test suite (`ProdSecurityAndAdminTest` including `SameSite=None; Secure` prod cookie verification) and committed locally without pushing.

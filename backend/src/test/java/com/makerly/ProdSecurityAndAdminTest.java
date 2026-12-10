@@ -2,24 +2,29 @@ package com.makerly;
 
 import com.makerly.config.AdminInitializer;
 import com.makerly.config.AppProperties;
+import com.makerly.dto.auth.RegisterRequest;
 import com.makerly.entity.User;
 import com.makerly.repository.UserRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.DefaultApplicationArguments;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.mock.env.MockEnvironment;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 class ProdSecurityAndAdminTest {
@@ -86,6 +91,9 @@ class ProdSecurityAndAdminTest {
         @Autowired
         private MockMvc mockMvc;
 
+        @Autowired
+        private ObjectMapper objectMapper;
+
         @Test
         void prodDisablesSwaggerExposesOnlyHealthAndRestrictsCors() throws Exception {
             mockMvc.perform(get("/v3/api-docs"))
@@ -103,6 +111,17 @@ class ProdSecurityAndAdminTest {
 
             mockMvc.perform(get("/api/health").header(HttpHeaders.ORIGIN, "http://localhost:5173"))
                     .andExpect(status().isForbidden());
+
+            var res = mockMvc.perform(post("/api/auth/register")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(
+                                    new RegisterRequest("Prod Buyer", "prodcookie@example.com", "StrongPass123!", null))))
+                    .andExpect(status().isCreated())
+                    .andReturn();
+            String setCookie = res.getResponse().getHeader(HttpHeaders.SET_COOKIE);
+            assertThat(setCookie).contains("HttpOnly");
+            assertThat(setCookie).contains("Secure");
+            assertThat(setCookie).contains("SameSite=None");
         }
     }
 }

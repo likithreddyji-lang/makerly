@@ -33,7 +33,7 @@ management:
 
 makerly:
   cookie:
-    secure: ${COOKIE_SECURE:true}
+    secure: true
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:}
 
