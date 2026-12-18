@@ -35,11 +35,11 @@ Follow these steps **in order**. Never paste real secrets into Git or documentat
 Production reads policy embeddings from `backend/src/main/resources/vector-store.json` via `SimpleVectorStore` (no Qdrant server required).
 
 1. **When to regenerate:** You **must** regenerate `backend/src/main/resources/vector-store.json` locally **every time you edit, add, or remove a policy file in `docs/policies/`**.
-2. Also copy any updated policy markdown files to `backend/src/main/resources/policies/`, then run locally (with `GEMINI_API_KEY` set in `.env` or environment):
+2. Run locally (with `GEMINI_API_KEY` set in `.env` or environment) — this also syncs `docs/policies/*.md` into `backend/src/main/resources/policies/` so they are bundled inside the Docker image:
    ```powershell
    powershell -ExecutionPolicy Bypass -File scripts/generate-vector-store.ps1
    ```
-3. Commit the updated `backend/src/main/resources/vector-store.json` so Render packages it inside the Docker image.
+3. Commit the updated `backend/src/main/resources/policies/*.md` and `backend/src/main/resources/vector-store.json` so Render packages them inside the Docker image (no `../docs/policies` folder is needed at runtime).
    > If `vector-store.json` is missing at `prod` startup, the backend automatically builds the in-memory `SimpleVectorStore` from policy files using `GEMINI_API_KEY` (`gemini-embedding-001`).
 
 ---

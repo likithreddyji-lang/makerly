@@ -4,6 +4,7 @@ import com.makerly.config.AppProperties;
 import com.makerly.config.ProdVectorStoreConfig;
 import com.makerly.dto.chat.PolicyIngestResponse;
 import com.makerly.service.chat.ClearableSimpleVectorStore;
+import com.makerly.service.chat.PolicyDocumentLoader;
 import com.makerly.service.chat.QdrantPolicyVectorGateway;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.document.Document;
@@ -76,5 +77,18 @@ class ProdVectorStoreTest {
         assertThat(response.filesProcessed()).isEqualTo(5);
         assertThat(response.chunksIndexed()).isEqualTo(5);
         assertThat(store.size()).isEqualTo(5);
+    }
+
+    @Test
+    void loadsBundledClasspathPoliciesWithoutFilesystemAccess() {
+        PolicyDocumentLoader.LoadedPolicies loaded = PolicyDocumentLoader.loadPolicies("classpath:policies");
+        assertThat(loaded.fileNames()).containsExactly(
+                "01-shipping-policy.md",
+                "02-return-and-refund-policy.md",
+                "03-payments-policy.md",
+                "04-selling-on-makerly.md",
+                "05-support-and-grievance.md"
+        );
+        assertThat(loaded.documents()).hasSize(5);
     }
 }
